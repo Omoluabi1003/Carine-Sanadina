@@ -11,3 +11,6 @@ dist/
 *.mp3
 *.wav
 *.m4a
+.env
+.env.*
+!.env.example
