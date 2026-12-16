@@ -62,7 +62,7 @@ window.reflectionArticles = [
     slug: 'kindness-as-practice',
     date: '2026-03-01',
     categoryKey: 'reflection.category.womanhood',
-    coverImage: 'https://raw.githubusercontent.com/Omoluabi1003/Carine-Sanadina/main/La%20Gentillesse.png',
+    coverImage: 'https://raw.githubusercontent.com/Omoluabi1003/Carine-Sanadina/main/La%20Gentillesse.webp',
     contentPath: 'content/reflections/kindness-as-practice.mdx',
     link: '#music'
   },
@@ -75,7 +75,7 @@ window.reflectionArticles = [
     slug: 'consolation-and-courage',
     date: '2026-03-18',
     categoryKey: 'reflection.category.emotionalGrowth',
-    coverImage: 'https://raw.githubusercontent.com/Omoluabi1003/Carine-Sanadina/main/Consolation%20Cover.png',
+    coverImage: 'https://raw.githubusercontent.com/Omoluabi1003/Carine-Sanadina/main/Consolation%20Cover.webp',
     contentPath: 'content/reflections/consolation-and-courage.mdx',
     link: '#music'
   },
