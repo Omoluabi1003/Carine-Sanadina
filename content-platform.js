@@ -11,13 +11,13 @@
     { id: 'after-the-storm', type: 'book', title: 'After The Storm', href: 'https://a.co/d/02rwYihN', themes: ['healing', 'restoration', 'starting_over', 'hope'] }
   ];
   const tracks = [
-    ['consolation', 'Consolation', 'Healing comfort', '', 'Consolation Cover.png', ['healing', 'hope', 'encouragement'], 'consolation-and-courage'],
-    ['gentillesse', 'La Gentillesse', 'Faith-filled kindness', '', 'La Gentillesse.png', ['faith', 'encouragement', 'women_empowerment'], 'kindness-as-practice'],
-    ['wonderful', 'Wonderful', 'Joyful praise and gratitude', '', 'Wonderful cover.png', ['gratitude', 'faith', 'hope'], 'road-to-sunshine-faith'],
-    ['womanifesto', 'Womanifesto', 'Soukous · Rumba · Makossa Gospel', '', '4B4AE259-EC5A-46A2-BB9A-355667A3C23C.png', ['women_empowerment', 'resilience', 'restoration'], 'after-the-storm-restoration'],
-    ['paranoia-persecutive', 'Paranoïa Persécutive', 'Cinematic French', 'French', '00243680-B36E-4587-8623-9AEFD1896D1A.png', ['red_flags', 'relationships', 'resilience'], 'red-flags-peace'],
-    ['reason', 'Reason', 'Afropop', '', 'D60D546C-83C3-401A-8C56-3B48FD5022E0.png', ['gratitude', 'hope', 'starting_over'], 'road-to-sunshine-faith'],
-    ['halleluyah', 'Halleluyah', 'Gospel Worship', 'Lingala', 'Halleluyah Cover.png', ['faith', 'hope', 'gratitude'], 'road-to-sunshine-faith'],
+    ['consolation', 'Consolation', 'Healing comfort', '', 'Consolation Cover.webp', ['healing', 'hope', 'encouragement'], 'consolation-and-courage'],
+    ['gentillesse', 'La Gentillesse', 'Faith-filled kindness', '', 'La Gentillesse.webp', ['faith', 'encouragement', 'women_empowerment'], 'kindness-as-practice'],
+    ['wonderful', 'Wonderful', 'Joyful praise and gratitude', '', 'Wonderful cover.webp', ['gratitude', 'faith', 'hope'], 'road-to-sunshine-faith'],
+    ['womanifesto', 'Womanifesto', 'Soukous · Rumba · Makossa Gospel', '', '4B4AE259-EC5A-46A2-BB9A-355667A3C23C.webp', ['women_empowerment', 'resilience', 'restoration'], 'after-the-storm-restoration'],
+    ['paranoia-persecutive', 'Paranoïa Persécutive', 'Cinematic French', 'French', '00243680-B36E-4587-8623-9AEFD1896D1A.webp', ['red_flags', 'relationships', 'resilience'], 'red-flags-peace'],
+    ['reason', 'Reason', 'Afropop', '', 'D60D546C-83C3-401A-8C56-3B48FD5022E0.webp', ['gratitude', 'hope', 'starting_over'], 'road-to-sunshine-faith'],
+    ['halleluyah', 'Halleluyah', 'Gospel Worship', 'Lingala', 'Halleluyah Cover.webp', ['faith', 'hope', 'gratitude'], 'road-to-sunshine-faith'],
     ['hosanna', 'Hosanna', 'Gospel Worship', '', 'Hosanna.jpg', ['faith', 'hope', 'encouragement'], 'road-to-sunshine-faith'],
     ['matondo', 'Matondo', 'Gospel Praise', '', 'Matondo.jpeg', ['gratitude', 'faith', 'hope'], 'road-to-sunshine-faith'],
     ['work-on-me', 'Work On Me', '', '', 'Work On Me.jpeg', [], '']
