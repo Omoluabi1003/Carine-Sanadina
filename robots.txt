@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://carine-sanadina.vercel.app/sitemap.xml

@@ -47,6 +47,14 @@ for (const file of ['manifest.json', 'sw.js']) {
   writeFileSync(join(dist, file), replaceAppShellAssetReferences(contents, assetMap));
 }
 
+for (const file of ['sitemap.xml', 'robots.txt']) {
+  const sourceFile = join(root, file);
+
+  if (existsSync(sourceFile)) {
+    cpSync(sourceFile, join(dist, file));
+  }
+}
+
 const copyStaticDirectory = (relativeDirectory) => {
   const sourceDirectory = join(root, relativeDirectory);
 
