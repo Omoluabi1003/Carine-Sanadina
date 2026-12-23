@@ -411,6 +411,20 @@ test('signature data is complete and mapped to the real catalog', () => {
   }
 });
 
+test('the dove is a real photograph everywhere — no drawn dove remains', () => {
+  const clientSrc = readFileSync(join(appDir, 'client.js'), 'utf8');
+  const dataSrc = readFileSync(join(appDir, 'data.js'), 'utf8');
+  const indexSrc = readFileSync(join(appDir, 'index.html'), 'utf8');
+  for (const [name, src] of [['client.js', clientSrc], ['data.js', dataSrc], ['index.html', indexSrc]]) {
+    assert.ok(!/DOVE_PATHS|buildDoveSvg|dove-svg|'dove-line'/.test(src), name + ' carries no dove SVG builder or path data');
+    assert.ok(!src.includes('🕊'), name + ' carries no dove emoji');
+  }
+  const dove = DATA.signature.dove;
+  assert.match(dove.image, /^\.\.\/carine-dove\.webp$/, 'the dove reference is the local photo asset');
+  assert.ok(dove.imageAlt && dove.imageAlt.length > 10, 'the photo carries alt text');
+  assert.ok(clientSrc.includes('buildDovePhoto'), 'the app builds its doves from the photo');
+});
+
 test('check-in routing returns the mapped trio for each color', () => {
   for (const color of DATA.signature.checkin.colors) {
     const gift = checkinFor(DATA, color.id);

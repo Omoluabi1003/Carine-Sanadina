@@ -375,8 +375,19 @@
           'Restored — and more precious for the repair.'
         ]
       },
+      /* The dove is a REAL photograph everywhere it appears — Paul's
+       * standing rule (given twice): never SVG line art, never a CSS dove.
+       * Photo: "Graceful White Dove in Flight with Black Background" by
+       * Raimundo Robas, via Pexels (Pexels License — free to use, no
+       * attribution required; credited here as a courtesy).
+       * https://www.pexels.com/photo/graceful-white-dove-in-flight-with-black-background-35985540/
+       * Served from the app's own dist as carine-dove.webp (see build.js:
+       * the binary ships in the repo as carine-dove.webp.b64 because the
+       * repo push route is text-only, and the build decodes it). */
       dove: {
         title: 'Send a Dove',
+        image: '../carine-dove.webp',
+        imageAlt: 'A white dove rising with wings lifted against a black background',
         intro: 'Choose a line of hers to carry to someone who needs it today.',
         shareTitle: 'A dove from Carine Sanadina',
         shareLabel: 'Share',

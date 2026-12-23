@@ -1423,8 +1423,11 @@
     var buy = el('a', 'btn btn-primary btn-block', book.buyLabel);
     buy.href = book.buyUrl; buy.target = '_blank'; buy.rel = 'noopener noreferrer';
     wrap.append(meta, img, title, desc, buy);
-    var doveBtn = el('button', 'btn btn-block', '🕊 ' + SIG.dove.title);
+    var doveBtn = el('button', 'btn btn-block', SIG.dove.title);
     doveBtn.type = 'button';
+    var doveChip = buildDovePhoto('dove-chip');
+    doveChip.alt = '';
+    doveBtn.prepend(doveChip);
     doveBtn.addEventListener('click', function () { openDove({ kind: 'book', id: book.id }); });
     wrap.appendChild(doveBtn);
     openDetail(wrap, { title: book.title, text: book.description });
@@ -1613,8 +1616,11 @@
       mark.classList.toggle('btn-primary', on);
     });
     wrap.appendChild(mark);
-    var doveBtn = el('button', 'btn btn-block', '🕊 ' + SIG.dove.title);
+    var doveBtn = el('button', 'btn btn-block', SIG.dove.title);
     doveBtn.type = 'button';
+    var doveChip = buildDovePhoto('dove-chip');
+    doveChip.alt = '';
+    doveBtn.prepend(doveChip);
     doveBtn.addEventListener('click', function () { openDove({ kind: 'chapter', id: chapter.id }); });
     wrap.appendChild(doveBtn);
     var idx = DATA.chapters.indexOf(chapter);
@@ -2237,25 +2243,16 @@
 
   /* ---- Release the Red — the burning ritual ---- */
 
-  var DOVE_PATHS = [
-    'M14 72 C34 60 52 58 70 62 C84 65 96 58 104 46',
-    'M56 62 C54 40 64 22 84 12 C80 30 82 46 90 56',
-    'M96 50 C100 42 108 38 114 40 C108 44 105 48 104 52',
-    'M14 72 L6 84 M20 68 L14 82'
-  ];
-
-  function buildDoveSvg(cls) {
-    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 120 96');
-    svg.setAttribute('class', cls || 'dove-svg');
-    svg.setAttribute('aria-hidden', 'true');
-    DOVE_PATHS.forEach(function (d) {
-      var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      p.setAttribute('d', d);
-      p.setAttribute('class', 'dove-line');
-      svg.appendChild(p);
-    });
-    return svg;
+  /* The dove is a real photograph everywhere it appears — Paul's standing
+   * rule: never SVG line art, never a CSS dove. This one builder is the
+   * only dove the app knows: the photo in data.js (SIG.dove.image). */
+  function buildDovePhoto(cls) {
+    var img = document.createElement('img');
+    img.src = SIG.dove.image;
+    img.alt = SIG.dove.imageAlt || '';
+    img.className = cls || 'dove-photo';
+    img.setAttribute('loading', 'lazy');
+    return img;
   }
 
   function openRelease() {
@@ -2302,7 +2299,8 @@
     card.appendChild(el('p', 'release-text', text));
     var canvas = document.createElement('canvas');
     canvas.className = 'release-canvas';
-    var dove = buildDoveSvg('dove-svg release-dove');
+    var dove = el('div', 'release-dove');
+    dove.appendChild(buildDovePhoto('dove-photo'));
     var after = el('div', 'release-after');
     after.hidden = true;
     after.appendChild(el('p', 'reader-quote', '“' + SIG.release.afterLine + '”'));
@@ -2341,18 +2339,23 @@
       canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
       var ctx = canvas.getContext('2d');
       if (!ctx) { finish(); return; }
-      var dovePaths = $$('.dove-line', dove);
-      var dovePts = [];
-      dovePaths.forEach(function (p) {
-        try {
-          var len = p.getTotalLength();
-          for (var s = 0; s <= len; s += 6) dovePts.push(p.getPointAtLength(s));
-        } catch (e) {}
-      });
-      var doveRect = dove.getBoundingClientRect();
+      /* Ember targets: points scattered across the dove photograph's own
+       * area (an ellipse over the photo), in stage coordinates — the
+       * embers rise and settle onto the real dove as it reveals. */
+      var doveImg = dove.querySelector('img');
+      var doveRect = (doveImg || dove).getBoundingClientRect();
       var stageRect = stage.getBoundingClientRect();
-      var scaleX = doveRect.width / 120, scaleY = doveRect.height / 96;
-      var offX = doveRect.left - stageRect.left, offY = doveRect.top - stageRect.top;
+      var doveCx = doveRect.left - stageRect.left + doveRect.width / 2;
+      var doveCy = doveRect.top - stageRect.top + doveRect.height / 2;
+      var dovePts = [];
+      for (var s = 0; s < 170; s++) {
+        var ang = Math.random() * Math.PI * 2;
+        var rad = Math.sqrt(Math.random());
+        dovePts.push({
+          x: doveCx + Math.cos(ang) * rad * doveRect.width * 0.44,
+          y: doveCy + Math.sin(ang) * rad * doveRect.height * 0.42
+        });
+      }
       var particles = [];
       var start = performance.now();
       var DUR = 3600;
@@ -2376,7 +2379,7 @@
           particles.forEach(function (p) {
             if (!p.target && Math.random() < 0.06) {
               var pt = dovePts[Math.floor(Math.random() * dovePts.length)];
-              p.target = { x: offX + pt.x * scaleX, y: offY + pt.y * scaleY };
+              p.target = { x: pt.x, y: pt.y };
             }
           });
           dove.style.opacity = String(Math.min(0.35, (t - 0.68) * 1.1));
@@ -2417,7 +2420,7 @@
     selection = selection || {};
     var wrap = el('div');
     wrap.append(el('p', 'eyebrow', 'Send a Dove'), el('h2', '', SIG.dove.title), el('p', '', SIG.dove.intro));
-    var doveMark = buildDoveSvg('dove-svg dove-mark');
+    var doveMark = buildDovePhoto('dove-photo dove-mark');
     wrap.appendChild(doveMark);
     var item = selection.kind === 'book' ? findById(DATA.books, selection.id)
       : selection.kind === 'track' ? findById(DATA.tracks, selection.id)
