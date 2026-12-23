@@ -1,4 +1,4 @@
-const APP_VERSION = 'carine-site-2026-11-27-tonearm-contact';
+const APP_VERSION = 'carine-app-shell-preview-2026-12-23';
 const PLAYLIST_VERSION = APP_VERSION;
 const CACHE_VERSION = `carine-static-v26-${APP_VERSION}`;
 const OFFLINE_URL = './offline.html';
@@ -8,6 +8,8 @@ const CORE_ASSETS = [
   './content-reflections.js',
   './script.js',
   './content-platform.js',
+  './app.css',
+  './app.js',
   './manifest.json',
   './assets/first-touch/hand-cinematic.js'
 ];
