@@ -1085,3 +1085,167 @@ body.app-shell-on .app-view .advocacy-speaking__cta {
 body.app-shell-on .app-view .advocacy-speaking__cta p {
   color: #e9e1cf !important;
 }
+
+/* ============================================================
+   RESTYLE PASS ROUND 3 (PR #232 fix) — the five misses from
+   the second live visual pass, each traced to its real
+   selector. Still styling only, still scoped to
+   body.app-shell-on.
+   ============================================================ */
+
+/* --- 1. HOME: hero portrait caption clipped.
+   (.portrait-caption is the last child of figure.portrait-card;
+   the app hero pulls .hero-copy up over the figure with
+   margin-top:-132px, and the caption — width/transform/
+   white-space left to whichever styles.css layer won — was
+   painted over and clipped inside that overlap, with
+   .hero's overflow:hidden cutting the rest. Fix: reserve
+   the overlap zone as padding BELOW the caption so the
+   copy gradient lands in empty space, lift the card above
+   the copy, and normalize the caption's box completely.) --- */
+body.app-shell-on .app-view .portrait-card {
+  position: relative;
+  z-index: 3;
+  overflow: visible;
+  padding-bottom: 132px;
+}
+
+body.app-shell-on .app-view .portrait-caption {
+  display: block;
+  position: relative;
+  z-index: 5;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  margin: 14px 0 0;
+  padding: 0 6px;
+  transform: none !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip;
+  text-align: center;
+  line-height: 1.5;
+}
+
+/* --- 2. BOOKS: volume counter stuck at "Book 00".
+   (styles.css resets the counter on .works .book-grid but
+   increments it via "main > .works.section .book-grid
+   .book-card" — app.js re-houses #works inside
+   main > .app-view > section, so the child combinator no
+   longer matches and counter(volume) never leaves 0.
+   Re-state reset + increment inside the app scope; the
+   round-2 ::before content "Book 0" counter(volume) then
+   renders Book 01–04 in order. NOTE: the classic book
+   cards carry no price element or data attribute at all,
+   so there is no price to surface — none is invented.) --- */
+body.app-shell-on .app-view .works .book-grid {
+  counter-reset: volume;
+}
+
+body.app-shell-on .app-view .works .book-card {
+  counter-increment: volume;
+}
+
+/* --- 3. LISTEN: "Now playing" card is a navy panel and its
+   description is cut off. (.direct-drive-deck
+   .console-now-playing in styles.css carries a navy
+   gradient — rgba(2,10,24,.72) -> rgba(8,31,61,.48) — and
+   .console-synopsis is clamped with -webkit-line-clamp:2
+   inside the deck's fixed-height, overflow:hidden grid,
+   so the text dies at the panel's bottom edge. Force the
+   app dark surface + gold border, and un-clamp the
+   synopsis so the full description shows.) --- */
+body.app-shell-on .app-view .console-now-playing {
+  background: #0d0b08 !important;
+  background-image: none !important;
+  border: 1px solid rgba(212, 175, 55, 0.35) !important;
+  border-radius: 16px;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+
+body.app-shell-on .app-view .direct-drive-deck .console-now-playing {
+  padding: 24px;
+}
+
+body.app-shell-on .app-view .console-synopsis {
+  display: block !important;
+  -webkit-line-clamp: none !important;
+  -webkit-box-orient: initial !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+/* --- 4. LISTEN: visualizer toggle switch is bright blue.
+   (.visualizer-toggle__input:checked + .visualizer-toggle__track
+   in styles.css is a #4A8CFF -> #60A5FA gradient, the thumb
+   is #f8fafc -> #bfdbfe, and the .visualizer-toggle shell
+   carries a blue radial wash. All go gold/black.) --- */
+body.app-shell-on .app-view .visualizer-toggle {
+  background: #0d0b08 !important;
+  background-image: none !important;
+  border-color: rgba(212, 175, 55, 0.55) !important;
+  color: #f0e7d3 !important;
+  box-shadow: none !important;
+}
+
+body.app-shell-on .app-view .visualizer-toggle:hover,
+body.app-shell-on .app-view .visualizer-toggle:focus-within {
+  border-color: var(--app-gold) !important;
+}
+
+body.app-shell-on .app-view .visualizer-toggle__track {
+  background: #14100a !important;
+  background-image: none !important;
+  border-color: rgba(212, 175, 55, 0.45) !important;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4) !important;
+}
+
+body.app-shell-on .app-view .visualizer-toggle__track::before {
+  background: rgba(230, 200, 122, 0.4);
+  box-shadow: 0 10px 0 rgba(230, 200, 122, 0.2), -14px 5px 0 rgba(230, 200, 122, 0.14);
+}
+
+body.app-shell-on .app-view .visualizer-toggle__thumb {
+  background: linear-gradient(135deg, #f5ead2, #cbb26a) !important;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4) !important;
+}
+
+body.app-shell-on .app-view .visualizer-toggle__input:checked + .visualizer-toggle__track {
+  background: linear-gradient(135deg, #e6c87a, #d4af37) !important;
+  border-color: var(--app-gold) !important;
+  box-shadow: 0 0 18px rgba(212, 175, 55, 0.35) !important;
+}
+
+body.app-shell-on .app-view .visualizer-toggle__input:checked + .visualizer-toggle__track .visualizer-toggle__thumb {
+  background: linear-gradient(135deg, #fff8ee, #e6c87a) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45) !important;
+}
+
+body.app-shell-on .app-view .visualizer-toggle__input:focus-visible + .visualizer-toggle__track {
+  outline-color: rgba(212, 175, 55, 0.85);
+}
+
+/* --- 5. LISTEN: Videos dialog "Watch Video" buttons are
+   bright blue. (script.js renderVideoCards() builds them as
+   .video-card__button.button.button-primary inside the
+   .videos-drawer dialog — which lives OUTSIDE .app-view, so
+   this rule is scoped to body.app-shell-on only. The
+   .button-primary sapphire fill is replaced with the app
+   gold treatment. The drawer's dimmed backdrop is a modal
+   backdrop and is deliberately left alone.) --- */
+body.app-shell-on .video-card__button {
+  background: linear-gradient(180deg, #e6c87a, #d4af37) !important;
+  color: #000000 !important;
+  border: 1px solid #d4af37 !important;
+  box-shadow: none !important;
+}
+
+body.app-shell-on .video-card__button:hover,
+body.app-shell-on .video-card__button:focus-visible {
+  background: linear-gradient(180deg, #f0d49c, #e6c87a) !important;
+  color: #000000 !important;
+  border-color: #e6c87a !important;
+}
