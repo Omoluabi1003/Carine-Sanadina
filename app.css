@@ -1304,3 +1304,1065 @@ body.app-shell-on .app-view .music-showcase .section-heading h2 {
 body.app-shell-on .app-view .healing-journey .section-heading h2 {
   font-size: clamp(1.8rem, 8vw, 3rem) !important;
 }
+
+/* ============================================================
+   APP-FEEL PASS ROUND 5 — screens, not pages.
+   Each tab becomes a native app screen: sticky screen titles,
+   cards / rows / shelves, one bottom-sheet language for every
+   detail, a gliding dock indicator, per-tab scroll memory
+   (app.js), skeletons on first visit, and pressed states with
+   real touch feedback. The floating guide launcher is gone
+   (Guide lives in the top bar); the install prompt becomes a
+   bottom sheet. Gold is reserved for active states, playback
+   and primary actions. Builds on rounds 1-4; nothing regressed.
+   ============================================================ */
+
+/* --- 1. App tells: no tap flash, contained overscroll,
+   hidden scrollbars, honest pressed states. --- */
+body.app-shell-on,
+body.app-shell-on * {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body.app-shell-on {
+  overscroll-behavior-y: contain;
+}
+
+body.app-shell-on .app-view {
+  position: relative;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+body.app-shell-on .app-view::-webkit-scrollbar,
+body.app-shell-on .app-shelf__row::-webkit-scrollbar,
+body.app-shell-on .app-sheet__body::-webkit-scrollbar {
+  display: none;
+}
+
+body.app-shell-on .app-view section[hidden] {
+  display: none !important;
+}
+
+body.app-shell-on .app-dock__tab:active,
+body.app-shell-on .app-tile:active,
+body.app-shell-on .app-track-row:active,
+body.app-shell-on .app-chapter-row:active,
+body.app-shell-on .app-shelf__book:active,
+body.app-shell-on .app-continue:active {
+  transform: scale(0.97);
+  opacity: 0.85;
+}
+
+body.app-shell-on .app-dock__tab,
+body.app-shell-on .app-tile,
+body.app-shell-on .app-track-row,
+body.app-shell-on .app-chapter-row,
+body.app-shell-on .app-continue {
+  transition: transform 180ms ease, opacity 180ms ease, background-color 180ms ease;
+}
+
+/* --- 2. Screen heads: a fixed title area per screen. --- */
+.app-screen-head {
+  position: sticky;
+  top: var(--app-topbar-height);
+  z-index: 60;
+  padding: 14px 18px 10px;
+  background: rgba(0, 0, 0, 0.94);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.16);
+}
+
+.app-screen-title {
+  margin: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #f5ead2;
+}
+
+/* --- 3. Skeletons: first visit to a screen shimmers, never blanks. --- */
+.app-skeleton {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  padding: 76px 18px 18px;
+  background: #000000;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  opacity: 1;
+  transition: opacity 360ms ease;
+  pointer-events: none;
+}
+
+.app-skeleton.is-done {
+  opacity: 0;
+}
+
+.app-skeleton__card,
+.app-skeleton__bar {
+  display: block;
+  border-radius: 14px;
+  background: linear-gradient(100deg, #0d0b08 40%, #1a160e 50%, #0d0b08 60%);
+  background-size: 200% 100%;
+  animation: app-shimmer 1.2s linear infinite;
+}
+
+.app-skeleton__card {
+  height: 190px;
+}
+
+.app-skeleton__card.is-small {
+  height: 96px;
+}
+
+.app-skeleton__bar {
+  height: 18px;
+  width: 82%;
+}
+
+.app-skeleton__bar.is-short {
+  width: 55%;
+}
+
+@keyframes app-shimmer {
+  from { background-position: 180% 0; }
+  to { background-position: -20% 0; }
+}
+
+/* --- 4. THE SHEET — one language for every detail.
+   Book, chapter, install and guide all arrive the same way:
+   slide up, spring settle, pull down to close, flick up or
+   tap expand for full screen. --- */
+.app-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 960;
+}
+
+.app-sheet[hidden] {
+  display: none;
+}
+
+.app-sheet__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.66);
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+
+.app-sheet.is-open .app-sheet__backdrop {
+  opacity: 1;
+}
+
+.app-sheet__panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: 880px;
+  margin: 0 auto;
+  height: 86vh;
+  height: 86dvh;
+  display: flex;
+  flex-direction: column;
+  background: #070605;
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  border-bottom: none;
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -18px 60px rgba(0, 0, 0, 0.7);
+  transform: translateY(102%);
+  transition: transform 380ms cubic-bezier(0.22, 1.28, 0.36, 1);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.app-sheet.is-open .app-sheet__panel {
+  transform: translateY(0);
+}
+
+.app-sheet__panel.is-full {
+  height: 100vh;
+  height: 100dvh;
+  border-radius: 0;
+}
+
+.app-sheet__panel.is-dragging {
+  transition: none;
+}
+
+.app-sheet__grip {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  touch-action: none;
+  cursor: grab;
+}
+
+.app-sheet__handle {
+  width: 44px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(212, 175, 55, 0.55);
+}
+
+.app-sheet__close,
+.app-sheet__expand {
+  position: absolute;
+  top: 6px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  background: transparent;
+  color: var(--app-gold-soft);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.app-sheet__close {
+  right: 12px;
+}
+
+.app-sheet__expand {
+  right: 54px;
+  font-size: 13px;
+}
+
+.app-sheet__title {
+  flex: none;
+  margin: 0;
+  padding: 2px 20px 12px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 20px;
+  color: #f5ead2;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.16);
+}
+
+.app-sheet__body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 18px 28px;
+  scrollbar-width: none;
+}
+
+/* Content read inside the sheet is simply visible — the page's
+   scroll-reveal choreography does not apply in a reader. */
+body.app-shell-on .app-sheet .reveal {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+body.app-shell-on .app-sheet .section {
+  background: transparent !important;
+  background-image: none !important;
+  padding: 0 !important;
+}
+
+.app-sheet-placeholder {
+  display: none;
+}
+
+body.app-sheet-open {
+  overflow: hidden;
+}
+
+/* --- 5. Guide: a top-bar button now. The floating launcher
+   is retired; the guide panel itself is unchanged. --- */
+.app-topbar__guide {
+  flex: none;
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  background: transparent;
+  color: var(--app-gold-soft);
+  border-radius: 999px;
+  padding: 6px 11px;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.app-topbar__guide span {
+  color: var(--app-gold);
+}
+
+body.app-shell-on .guide-launcher {
+  display: none !important;
+}
+
+/* --- 6. Install prompt: a bottom sheet above the dock,
+   never a card floating mid-screen. The instructions panel
+   speaks the same sheet language. --- */
+body.app-shell-on .install-toast {
+  left: 12px !important;
+  right: 12px !important;
+  bottom: calc(var(--app-dock-height) + env(safe-area-inset-bottom, 0px) + 10px) !important;
+  max-width: 560px;
+  margin: 0 auto;
+  border-radius: 22px !important;
+  z-index: 940;
+  animation: app-sheet-in 380ms cubic-bezier(0.22, 1.28, 0.36, 1);
+}
+
+body.app-shell-on.app-has-miniplayer .install-toast {
+  bottom: calc(var(--app-dock-height) + var(--app-mini-height) + env(safe-area-inset-bottom, 0px) + 10px) !important;
+}
+
+body.app-shell-on .install-instructions-panel {
+  left: 12px !important;
+  right: 12px !important;
+  bottom: calc(var(--app-dock-height) + env(safe-area-inset-bottom, 0px) + 10px) !important;
+  width: auto;
+  max-width: 560px;
+  margin: 0 auto;
+  z-index: 945;
+}
+
+body.app-shell-on .install-instructions-panel__card {
+  border-radius: 22px !important;
+  animation: app-sheet-in 380ms cubic-bezier(0.22, 1.28, 0.36, 1);
+}
+
+@keyframes app-sheet-in {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* --- 7. Dock motion: the gold indicator glides with a spring;
+   tabs light in sequence on first run (app.js). --- */
+.app-dock__indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 3px;
+  border-radius: 0 0 4px 4px;
+  background: var(--app-gold);
+  transition: transform 480ms cubic-bezier(0.22, 1.35, 0.36, 1), width 320ms ease;
+  pointer-events: none;
+}
+
+body.app-shell-on .app-dock__tab {
+  transition: color 220ms ease, transform 220ms ease;
+}
+
+body.app-shell-on .app-dock__tab.is-intro {
+  color: var(--app-gold) !important;
+  transform: translateY(-2px);
+}
+
+body.app-shell-on .app-dock__tab.is-intro svg {
+  stroke: var(--app-gold);
+}
+
+/* View changes crossfade (~200ms) as the new screen settles. */
+.app-view {
+  animation: app-view-in 200ms ease-out;
+}
+
+/* Mini-player follows the finger while dragging, springs back after. */
+body.app-shell-on .app-miniplayer {
+  transition: transform 260ms cubic-bezier(0.22, 1.28, 0.36, 1);
+  touch-action: pan-y;
+}
+
+body.app-shell-on .app-miniplayer.is-dragging {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-sheet__panel,
+  .app-dock__indicator,
+  body.app-shell-on .install-toast,
+  body.app-shell-on .install-instructions-panel__card {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* --- 8. HOME hero: a banner card. The copy no longer pulls up
+   over the portrait (the -132px overlap that buried the top
+   of her name under the location panel is gone); portrait,
+   then her name fully visible on black — a brand moment. --- */
+body.app-shell-on .app-view .portrait-card {
+  padding-bottom: 0;
+}
+
+body.app-shell-on .app-view .hero-copy {
+  margin-top: 0 !important;
+  padding: 20px 2px 0 !important;
+  background: none !important;
+}
+
+body.app-shell-on .app-view .hero h1 {
+  font-size: clamp(2.3rem, 9.5vw, 3.4rem) !important;
+}
+
+body.app-shell-on .app-view .portrait-frame::after {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 72%, rgba(0, 0, 0, 0.35) 100%) !important;
+}
+
+/* --- 9. HOME dashboard: profile header, quick tiles, shelves. --- */
+.app-dash {
+  padding: 4px 16px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.app-profile {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 12px 14px;
+  background: #0d0b08;
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  border-radius: 16px;
+}
+
+.app-profile__thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(212, 175, 55, 0.5);
+  flex: none;
+}
+
+.app-profile__copy {
+  min-width: 0;
+}
+
+.app-profile__copy h3 {
+  margin: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 17px;
+  color: #f5ead2;
+}
+
+.app-profile__copy p {
+  margin: 3px 0 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #b8ad97;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.app-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.app-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  background: #0d0b08;
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  border-radius: 14px;
+  color: #f5ead2;
+  font-size: 15px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.app-tile svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: var(--app-gold-soft);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.app-continue {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  background: #0d0b08;
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  border-radius: 14px;
+  color: #f5ead2;
+  cursor: pointer;
+  text-align: left;
+}
+
+.app-continue[hidden] {
+  display: none;
+}
+
+.app-continue img {
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+  object-fit: cover;
+  flex: none;
+}
+
+.app-continue__meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.app-continue__kicker {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--app-gold);
+}
+
+.app-continue__meta strong {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 15.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-shelf__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.app-shelf__head h3 {
+  margin: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 18px;
+  color: #f5ead2;
+}
+
+.app-shelf__more {
+  background: none;
+  border: none;
+  color: var(--app-gold-soft);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+.app-shelf__row {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 6px 2px 14px;
+  scrollbar-width: none;
+}
+
+.app-shelf__book {
+  flex: none;
+  width: 128px;
+  scroll-snap-align: center;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  color: #ece4d3;
+  transform: scale(0.96);
+  opacity: 0.82;
+  transition: transform 260ms ease, opacity 260ms ease;
+}
+
+.app-shelf__book.is-focus {
+  transform: scale(1);
+  opacity: 1;
+}
+
+.app-shelf__book img {
+  width: 128px;
+  height: 168px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.62), 0 3px 10px rgba(0, 0, 0, 0.5);
+  display: block;
+}
+
+.app-shelf__book span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 8px;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+/* --- 10. Track rows (Listen list + Home music shelf). --- */
+.app-track-list {
+  margin-top: 26px;
+}
+
+.app-track-list__head {
+  margin: 0 0 8px;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--app-gold);
+}
+
+.app-track-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 10px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.12);
+  color: #ece4d3;
+  cursor: pointer;
+  text-align: left;
+  font-size: 16px;
+}
+
+.app-track-row img {
+  width: 46px;
+  height: 46px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex: none;
+}
+
+.app-track-row__meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.app-track-row__meta strong {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #f5ead2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-track-row__meta span {
+  font-size: 12.5px;
+  color: #b8ad97;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-track-row__duration {
+  font-size: 12.5px;
+  color: #b8ad97;
+  flex: none;
+}
+
+.app-track-row__state {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(212, 175, 55, 0.5);
+  color: var(--app-gold-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+}
+
+.app-track-row.is-playing {
+  background: rgba(212, 175, 55, 0.07);
+}
+
+.app-track-row.is-playing .app-track-row__state {
+  background: var(--app-gold);
+  color: #000000;
+  border-color: var(--app-gold);
+}
+
+/* --- 11. BOOKS: cover-forward floaters.
+   Paul's word: floaters. Each book is an elevated object
+   hovering over the near-black canvas — deep soft shadow,
+   a faint gold edge, the cover standing proud of the card —
+   in the two-column library grid. Cards rise and fade in as
+   they enter (the site's own .reveal choreography), settle,
+   and press like physical things. Detail opens in the sheet. --- */
+body.app-shell-on .app-view .works .book-grid {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px 14px;
+  border-top: none;
+}
+
+body.app-shell-on .app-view .works .book-card,
+body.app-shell-on .app-view .works .book-card:first-child,
+body.app-shell-on .app-view .works .book-card:last-child {
+  padding: 13px !important;
+  border-radius: 20px !important;
+  background: linear-gradient(180deg, #151209, #0a0906) !important;
+  border: 1px solid rgba(212, 175, 55, 0.24) !important;
+  box-shadow:
+    0 24px 48px rgba(0, 0, 0, 0.68),
+    0 6px 18px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(230, 200, 122, 0.14) !important;
+  cursor: pointer;
+  transition: opacity 550ms ease, transform 550ms ease, box-shadow 300ms ease;
+}
+
+body.app-shell-on .app-view .works .book-card:active {
+  transform: scale(0.98) !important;
+}
+
+body.app-shell-on .app-view .works .book-card .book-cover {
+  margin: 0 0 12px !important;
+  padding: 9px;
+  border-radius: 14px !important;
+}
+
+body.app-shell-on .app-view .works .book-card .book-cover img.official-book-cover {
+  width: 100% !important;
+  max-height: 218px;
+  object-fit: contain;
+  border-radius: 7px;
+  transform: translateY(-5px) !important;
+  box-shadow: 0 16px 30px rgba(0, 0, 0, 0.62), 0 3px 9px rgba(0, 0, 0, 0.5);
+}
+
+body.app-shell-on .app-view .works .book-card .book-body::before {
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+}
+
+body.app-shell-on .app-view .works .book-card .book-body h3,
+body.app-shell-on .app-view .works .book-card:first-child .book-body h3 {
+  font-size: clamp(1.02rem, 4.4vw, 1.28rem) !important;
+  line-height: 1.3;
+}
+
+body.app-shell-on .app-view .works .book-card .book-body p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  margin-top: 6px;
+}
+
+body.app-shell-on .app-view .works .book-card .book-button {
+  margin-top: 12px;
+  min-height: 40px;
+  font-size: 0.85rem;
+}
+
+/* In the sheet, a book stands alone at full presence:
+   full blurb, generous cover, its action in full. */
+.app-sheet .app-sheet-book {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  cursor: default;
+}
+
+body.app-shell-on .app-sheet .app-sheet-book .book-cover img.official-book-cover {
+  width: min(100%, 240px) !important;
+  max-height: none;
+  transform: none !important;
+}
+
+body.app-shell-on .app-sheet .app-sheet-book .book-body p {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+  font-size: 0.95rem;
+}
+
+body.app-shell-on .app-sheet .app-sheet-book .book-body h3 {
+  font-size: 1.45rem !important;
+}
+
+/* --- 12. LISTEN: segmented Songs | Videos over the player. --- */
+.app-segmented {
+  display: flex;
+  gap: 4px;
+  margin: 14px 16px 2px;
+  padding: 4px;
+  background: #0d0b08;
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  border-radius: 999px;
+}
+
+.app-segmented button {
+  flex: 1;
+  min-height: 38px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #b8ad97;
+  font-size: 14.5px;
+  cursor: pointer;
+  transition: background-color 200ms ease, color 200ms ease, transform 180ms ease;
+}
+
+.app-segmented button:active {
+  transform: scale(0.97);
+}
+
+.app-segmented button.is-active {
+  background: var(--app-gold);
+  color: #000000;
+  font-weight: 600;
+}
+
+body.app-shell-on .app-view .music-showcase .app-track-list {
+  padding: 0 4px;
+}
+
+/* --- 13. STORY: the journey card heads the screen; chapters
+   are rows, and each chapter reads in the sheet. --- */
+body.app-shell-on .app-view[data-app-view="story"] .healing-journey {
+  padding-top: 20px !important;
+  padding-bottom: 8px !important;
+}
+
+.app-chapters {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 16px 10px;
+}
+
+.app-chapter-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 15px 14px;
+  background: #0d0b08;
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  border-bottom: none;
+  color: #ece4d3;
+  cursor: pointer;
+  text-align: left;
+}
+
+.app-chapter-row:first-child {
+  border-radius: 16px 16px 0 0;
+}
+
+.app-chapter-row:last-child {
+  border-radius: 0 0 16px 16px;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+}
+
+.app-chapter-row:only-child {
+  border-radius: 16px;
+}
+
+.app-chapter-row__label {
+  flex: none;
+  width: 108px;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--app-gold);
+  line-height: 1.5;
+}
+
+.app-chapter-row__title {
+  flex: 1;
+  min-width: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 15.5px;
+  color: #f5ead2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.app-chapter-row__chip {
+  flex: none;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #000000;
+  background: var(--app-gold);
+  border-radius: 999px;
+  padding: 4px 9px;
+}
+
+.app-chapter-row__chip[hidden] {
+  display: none;
+}
+
+.app-chapter-row__chev {
+  flex: none;
+  color: var(--app-gold-soft);
+  font-size: 20px;
+  line-height: 1;
+}
+
+body.app-shell-on .app-view .app-sheet-source {
+  display: none !important;
+}
+
+/* --- 14. INVITE: a guided three-step flow.
+   Type -> Details -> Send, one decision group at a time,
+   over the very same sections, fields and submit paths. --- */
+.app-steps-progress {
+  display: flex;
+  gap: 6px;
+  padding: 12px 16px 4px;
+}
+
+.app-steps-progress__item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: none;
+  border: none;
+  border-top: 3px solid rgba(212, 175, 55, 0.22);
+  padding: 8px 2px 4px;
+  color: #b8ad97;
+  font-size: 12.5px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.app-steps-progress__item.is-active {
+  border-top-color: var(--app-gold);
+  color: #f5ead2;
+}
+
+.app-steps-progress__item.is-done {
+  border-top-color: rgba(212, 175, 55, 0.65);
+  color: #e6c87a;
+}
+
+.app-steps-progress__dot {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  border: 1px solid rgba(212, 175, 55, 0.5);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+}
+
+.app-steps-progress__item.is-active .app-steps-progress__dot {
+  background: var(--app-gold);
+  color: #000000;
+  border-color: var(--app-gold);
+  font-weight: 700;
+}
+
+body.app-shell-on .app-view[data-app-view="invite"] .app-step-hidden {
+  display: none !important;
+}
+
+.app-step-nav {
+  display: flex;
+  gap: 10px;
+  padding: 18px 16px 6px;
+}
+
+.app-step-nav__next {
+  flex: 1;
+  min-height: 50px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #e6c87a, #d4af37);
+  color: #000000;
+  font-size: 15.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.app-step-nav__next:active {
+  transform: scale(0.98);
+}
+
+.app-step-nav__back {
+  min-height: 50px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  background: transparent;
+  color: var(--app-gold-soft);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+body.app-shell-on .app-view[data-app-view="invite"] .advocacy-card {
+  cursor: pointer;
+  transition: border-color 200ms ease, transform 180ms ease;
+}
+
+body.app-shell-on .app-view[data-app-view="invite"] .advocacy-card:active {
+  transform: scale(0.98);
+}
+
+body.app-shell-on .app-view[data-app-view="invite"] .advocacy-card.is-selected {
+  border-color: var(--app-gold) !important;
+  box-shadow: 0 0 0 1px var(--app-gold), 0 14px 34px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* App-scale type inside the app: rows at reading size, the
+   editorial spreads reserved for brand moments. */
+body.app-shell-on .app-view .section {
+  padding-top: 30px;
+  padding-bottom: 30px;
+}
+
+body.app-shell-on .app-view[data-app-view="invite"] .final-cta .button-primary {
+  min-height: 52px;
+  font-size: 16px;
+}
+
+/* Sheet book clone: full-presence colors (the .works-scoped
+   rules do not reach into the sheet). */
+body.app-shell-on .app-sheet .app-sheet-book .book-body h3 {
+  color: #f5ead2 !important;
+}
+
+body.app-shell-on .app-sheet .app-sheet-book .book-body p {
+  color: #d8cdb4 !important;
+}
+
+body.app-shell-on .app-sheet .app-sheet-book .book-cover {
+  background: #14100a;
+  border: 1px solid rgba(212, 175, 55, 0.22);
+  border-radius: 14px;
+  padding: 14px;
+  margin: 0 0 16px;
+  text-align: center;
+}
+
+body.app-shell-on .app-sheet .app-sheet-book .book-button {
+  display: flex !important;
+  width: 100% !important;
+  justify-content: center;
+  margin-top: 16px;
+}
