@@ -1,0 +1,314 @@
+/* Carine Sanadina — app shell styles (preview overhaul).
+   Pure black app chrome around the site's existing content: slim top
+   bar, bottom dock navigation, tab views, and a mini-player. The
+   site's own styles.css still styles every section inside the views. */
+
+:root {
+  --app-gold: #d4af37;
+  --app-gold-soft: #e6c87a;
+  --app-black: #000000;
+  --app-bar-bg: rgba(0, 0, 0, 0.92);
+  --app-border: rgba(212, 175, 55, 0.35);
+  --app-dock-height: 64px;
+  --app-topbar-height: 56px;
+  --app-mini-height: 56px;
+}
+
+body.app-shell-on {
+  background: var(--app-black);
+  padding-top: var(--app-topbar-height);
+  padding-bottom: calc(var(--app-dock-height) + env(safe-area-inset-bottom, 0px));
+}
+
+body.app-shell-on.app-has-miniplayer {
+  padding-bottom: calc(var(--app-dock-height) + var(--app-mini-height) + env(safe-area-inset-bottom, 0px));
+}
+
+/* Keep the app in a centered column on wide screens. */
+body.app-shell-on #main,
+body.app-shell-on .site-footer {
+  max-width: 880px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* The classic long-page header gives way to the app top bar. */
+body.app-shell-on .site-header {
+  display: none;
+}
+
+/* --- Top bar --- */
+.app-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--app-topbar-height);
+  z-index: 900;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  background: var(--app-bar-bg);
+  border-bottom: 1px solid var(--app-border);
+  backdrop-filter: blur(8px);
+}
+
+body.app-shell-on .app-topbar {
+  display: flex;
+}
+
+.app-topbar__logo {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.app-topbar__name {
+  flex: 1;
+  font-family: Georgia, 'Times New Roman', serif;
+  letter-spacing: 0.14em;
+  font-size: 15px;
+  color: var(--app-gold-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The rescued language switcher, compact for the top bar. */
+body.app-shell-on .app-topbar .language-switcher {
+  margin-left: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  flex: none;
+}
+
+body.app-shell-on .app-topbar .language-switcher__label {
+  display: none;
+}
+
+body.app-shell-on .app-topbar .language-switcher__trigger {
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 10px;
+  border-color: var(--app-border);
+  background: transparent;
+  color: var(--app-gold-soft);
+  box-shadow: none;
+  font-size: 12px;
+}
+
+.app-topbar__install {
+  border: 1px solid var(--app-gold);
+  background: transparent;
+  color: var(--app-gold-soft);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+/* --- Tab views --- */
+.app-view[hidden] {
+  display: none;
+}
+
+.app-view {
+  animation: app-view-in 240ms ease-out;
+}
+
+@keyframes app-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-view {
+    animation: none;
+  }
+}
+
+.app-chapter-label {
+  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--app-gold);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  font-size: 13px;
+  margin: 0 0 10px;
+}
+
+/* --- Home highlights --- */
+.app-highlights {
+  display: grid;
+  gap: 14px;
+}
+
+.app-highlight-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  background: #0a0a0a;
+  border: 1px solid var(--app-border);
+  border-radius: 14px;
+  padding: 12px;
+  cursor: pointer;
+  color: inherit;
+}
+
+.app-highlight-card img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.app-highlight-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.app-highlight-kicker {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--app-gold);
+}
+
+.app-highlight-title {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 19px;
+  color: #f5ead2;
+}
+
+/* --- Mini-player --- */
+.app-miniplayer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--app-dock-height) + env(safe-area-inset-bottom, 0px));
+  height: var(--app-mini-height);
+  z-index: 910;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  background: var(--app-bar-bg);
+  border-top: 1px solid var(--app-border);
+  backdrop-filter: blur(8px);
+}
+
+body.app-shell-on .app-miniplayer:not([hidden]) {
+  display: flex;
+}
+
+.app-miniplayer__toggle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--app-gold);
+  background: transparent;
+  color: var(--app-gold-soft);
+  font-size: 15px;
+  cursor: pointer;
+  flex: none;
+}
+
+.app-miniplayer__meta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.app-miniplayer__label {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--app-gold);
+}
+
+.app-miniplayer__title {
+  font-family: Georgia, 'Times New Roman', serif;
+  color: #f5ead2;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-miniplayer__listen {
+  border: none;
+  background: transparent;
+  color: var(--app-gold-soft);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  flex: none;
+}
+
+/* --- Bottom dock --- */
+.app-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--app-dock-height) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  z-index: 920;
+  display: none;
+  background: var(--app-bar-bg);
+  border-top: 1px solid var(--app-border);
+  backdrop-filter: blur(8px);
+}
+
+body.app-shell-on .app-dock {
+  display: flex;
+}
+
+.app-dock__tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: transparent;
+  border: none;
+  color: #b9b2a4;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  padding: 6px 0 4px;
+}
+
+.app-dock__tab svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.app-dock__tab.is-active {
+  color: var(--app-gold);
+}
+
+.app-dock__tab.is-active svg {
+  stroke: var(--app-gold);
+}
