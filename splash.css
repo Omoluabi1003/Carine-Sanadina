@@ -1,6 +1,9 @@
 /* Film splash: the site's only splash. A standalone full-screen overlay that
    plays the approved opening film on pure black, portrait-fit, and is removed
-   by splash.js when the film ends, is tapped, or cannot play. */
+   by splash.js when the film ends, is tapped (with sound on), or cannot play.
+   While the film plays muted (audible autoplay blocked), splash.js shows the
+   "Tap for sound" cue styled here; the first tap then restarts the film with
+   sound instead of dismissing it. */
 .film-splash {
   position: fixed;
   inset: 0;
@@ -24,4 +27,58 @@
   height: 100%;
   object-fit: contain;
   background: #000;
+}
+
+/* Sound cue: small gold pill low on the film, clear of the centred logo
+   lockup, pulsing gently until sound is confirmed on. splash.js creates the
+   element and toggles .is-visible; pointer-events stay off so the tap always
+   reaches the overlay's single tap handler. */
+.film-splash-sound-cue {
+  position: absolute;
+  left: 50%;
+  bottom: calc(7% + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.55em 1.1em;
+  border: 1px solid rgba(216, 178, 90, 0.65);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #e6c87a;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 15px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 320ms ease, visibility 320ms ease;
+}
+
+.film-splash-sound-cue.is-visible {
+  opacity: 1;
+  visibility: visible;
+  animation: film-splash-sound-cue-pulse 1.8s ease-in-out infinite;
+}
+
+.film-splash-sound-cue-icon {
+  flex: none;
+}
+
+@keyframes film-splash-sound-cue-pulse {
+  0%,
+  100% {
+    transform: translateX(-50%) scale(1);
+  }
+  50% {
+    transform: translateX(-50%) scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .film-splash-sound-cue.is-visible {
+    animation: none;
+  }
 }
