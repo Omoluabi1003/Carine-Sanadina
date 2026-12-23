@@ -150,6 +150,19 @@ for (const file of staticRootAssets) {
   }
 }
 
+/* The real dove photograph (data.js SIG.dove.image, '../carine-dove.webp').
+ * The repo's push route is text-only, so the binary ships as base64 text in
+ * carine-dove.webp.b64 and is decoded into dist here. If a real
+ * carine-dove.webp is ever uploaded to the repo root, the staticRootAssets
+ * copy above wins and this decode is skipped. */
+const doveDistFile = join(dist, 'carine-dove.webp');
+if (!existsSync(doveDistFile)) {
+  const doveB64File = join(root, 'carine-dove.webp.b64');
+  if (existsSync(doveB64File)) {
+    writeFileSync(doveDistFile, Buffer.from(readFileSync(doveB64File, 'utf8').replace(/\s+/g, ''), 'base64'));
+  }
+}
+
 copyStaticDirectory('legal');
 copyStaticDirectory('lyrics');
 

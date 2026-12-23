@@ -511,11 +511,27 @@ a { color: var(--gold-bright); }
 .release-text { font-family: Georgia, serif; font-size: 19px; line-height: 1.55; text-align: center; margin: 0; }
 .release-canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
 .release-dove { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; pointer-events: none; transition: opacity 900ms ease; }
-.release-dove .dove-svg { width: 72%; max-width: 300px; }
+.release-dove .dove-photo {
+  width: 76%; max-width: 320px; border-radius: 18px;
+  transform: scale(.93);
+  transition: transform 1400ms ease, filter 1400ms ease;
+}
+.release-dove.is-here .dove-photo {
+  transform: scale(1);
+  filter: drop-shadow(0 0 26px rgba(216, 178, 90, .45));
+}
 .release-after { margin-top: 18px; }
-.dove-svg { overflow: visible; }
-.dove-line { fill: none; stroke: var(--gold); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.dove-mark { width: 120px; margin: 4px auto 10px; display: block; }
+/* The dove is a real photograph everywhere (Paul's rule — no drawn doves). */
+.dove-photo { display: block; }
+.dove-mark {
+  width: 200px; max-width: 72%; margin: 6px auto 12px; border-radius: 16px;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, .6), 0 0 0 1px rgba(216, 178, 90, .25), 0 0 32px rgba(216, 178, 90, .18);
+}
+.dove-chip {
+  width: 26px; height: 26px; border-radius: 50%; object-fit: cover; object-position: center 30%;
+  vertical-align: -8px; margin-right: 8px;
+  box-shadow: 0 0 0 1px rgba(216, 178, 90, .4);
+}
 
 /* Send a Dove */
 .dove-lines { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 16px; }
