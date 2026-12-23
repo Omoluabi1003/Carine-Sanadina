@@ -312,3 +312,338 @@ body.app-shell-on .app-dock {
 .app-dock__tab.is-active svg {
   stroke: var(--app-gold);
 }
+
+/* ============================================================
+   RESTYLE PASS (PR #232 fix) — the app views are the black/gold
+   brand world. The site's styles.css carries light editorial
+   themes (cream --paper sections, white hero text meant for a
+   dark photo backdrop, navy/burgundy buttons) that survived the
+   move into tab views and made the Home view illegible on a
+   light background. Everything below is scoped to
+   body.app-shell-on so the classic page is untouched, and it
+   overrides backgrounds, text, buttons, cards and forms in
+   EVERY view: Home, Books, Listen, Story, Invite.
+   ============================================================ */
+
+/* Theme variables, re-pointed at the brand world inside the app.
+   Large parts of styles.css read these, so this one block turns
+   whole families of rules dark at once. */
+body.app-shell-on {
+  --paper: #000000;
+  --paper-alt: #050505;
+  --editorial-ink: #ece4d3;
+  --editorial-line: rgba(212, 175, 55, 0.25);
+  --ink: #f2ead8;
+  --muted: #b8ad97;
+  --line: rgba(212, 175, 55, 0.25);
+  --surface: #0d0b08;
+  --burgundy: #d4af37;
+  --burgundy-dark: #e8cd85;
+  --cocoa: #d8cdb4;
+  --rose-soft: #0d0b08;
+  background: #000000 !important;
+  background-image: none !important;
+  color: #ece4d3;
+}
+
+/* --- Every section in every view: black, no light panels --- */
+body.app-shell-on .app-view .section,
+body.app-shell-on .app-view section,
+body.app-shell-on .app-view .quote-wall,
+body.app-shell-on .app-view .quote-banner {
+  background: #000000 !important;
+  background-image: none !important;
+  color: #ece4d3 !important;
+  border-color: rgba(212, 175, 55, 0.25) !important;
+}
+
+body.app-shell-on .app-view .section:nth-of-type(even) {
+  background: #050505 !important;
+}
+
+/* --- Text: warm off-white body, gold serif headings --- */
+body.app-shell-on .app-view h1,
+body.app-shell-on .app-view h2,
+body.app-shell-on .app-view h3,
+body.app-shell-on .app-view h4,
+body.app-shell-on .app-view blockquote {
+  color: #e8cd85 !important;
+}
+
+body.app-shell-on .app-view p,
+body.app-shell-on .app-view li,
+body.app-shell-on .app-view small,
+body.app-shell-on .app-view figcaption,
+body.app-shell-on .app-view label,
+body.app-shell-on .app-view td,
+body.app-shell-on .app-view th,
+body.app-shell-on .app-view .subtitle {
+  color: #e9e1cf !important;
+}
+
+body.app-shell-on .app-view strong,
+body.app-shell-on .app-view b {
+  color: #f5ead2 !important;
+}
+
+/* Eyebrows / kickers: gold, never pale blue or burgundy. */
+body.app-shell-on .app-view .eyebrow,
+body.app-shell-on .app-view .section-kicker,
+body.app-shell-on .app-view [class*="kicker"],
+body.app-shell-on .app-view .console-up-next-kicker,
+body.app-shell-on .app-view .studio-track-view__meta {
+  color: #d4af37 !important;
+}
+
+/* Links inside views read gold (buttons below keep their own). */
+body.app-shell-on .app-view a:not(.button):not(.book-button) {
+  color: #e6c87a;
+}
+
+body.app-shell-on .app-view .text-link {
+  color: #e6c87a !important;
+}
+
+/* --- Buttons: gold only. No blue, no navy, no burgundy, no white. --- */
+body.app-shell-on .app-view .button-primary,
+body.app-shell-on .app-view .book-button,
+body.app-shell-on .app-view .button-call {
+  background: linear-gradient(180deg, #e6c87a, #d4af37) !important;
+  color: #000000 !important;
+  border: 1px solid #d4af37 !important;
+  box-shadow: 0 10px 26px rgba(212, 175, 55, 0.22) !important;
+}
+
+body.app-shell-on .app-view .button-secondary,
+body.app-shell-on .app-view .button-ghost,
+body.app-shell-on .app-view .media-kit-trigger,
+body.app-shell-on .app-view .videos-drawer-trigger,
+body.app-shell-on .app-view .videos-showcase__action,
+body.app-shell-on .app-view .videos-channel-link {
+  background: transparent !important;
+  color: #e6c87a !important;
+  border: 1px solid rgba(212, 175, 55, 0.55) !important;
+  box-shadow: none !important;
+}
+
+body.app-shell-on .app-view .reflection-filters button,
+body.app-shell-on .app-view .reflections-toolbar button {
+  background: transparent !important;
+  color: #e6c87a !important;
+  border: 1px solid rgba(212, 175, 55, 0.45) !important;
+}
+
+/* --- Cards: dark surfaces, soft gold borders --- */
+body.app-shell-on .app-view .book-card,
+body.app-shell-on .app-view .position-card,
+body.app-shell-on .app-view .advocacy-card,
+body.app-shell-on .app-view .premium-card,
+body.app-shell-on .app-view .achievement-card,
+body.app-shell-on .app-view .reflection-card,
+body.app-shell-on .app-view .featured-reflection,
+body.app-shell-on .app-view .press-card,
+body.app-shell-on .app-view .media-card,
+body.app-shell-on .app-view .contact-card,
+body.app-shell-on .app-view .video-card,
+body.app-shell-on .app-view .discovery-shell,
+body.app-shell-on .app-view .healing-journey-shell,
+body.app-shell-on .app-view .circle-panel,
+body.app-shell-on .app-view .studio-track-view,
+body.app-shell-on .app-view .inline-player-card,
+body.app-shell-on .app-view .cta-panel,
+body.app-shell-on .app-view .healing-result,
+body.app-shell-on .app-view .reflection-empty,
+body.app-shell-on .app-view .console-playlist-panel,
+body.app-shell-on .app-view .videos-drawer__panel,
+body.app-shell-on .app-view .video-modal__panel {
+  background: #0d0b08 !important;
+  background-image: none !important;
+  border: 1px solid rgba(212, 175, 55, 0.28) !important;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45) !important;
+  color: #ece4d3 !important;
+}
+
+body.app-shell-on .app-view .focus-pill {
+  background: rgba(212, 175, 55, 0.07) !important;
+  color: #ece4d3 !important;
+  border: 1px solid rgba(212, 175, 55, 0.3) !important;
+  box-shadow: none !important;
+}
+
+body.app-shell-on .app-view .focus-pill:hover {
+  background: rgba(212, 175, 55, 0.16) !important;
+}
+
+body.app-shell-on .app-view .advocacy-card__number {
+  background: #d4af37 !important;
+  color: #000000 !important;
+}
+
+body.app-shell-on .app-view .achievement-card__type,
+body.app-shell-on .app-view .achievement-card__date,
+body.app-shell-on .app-view .achievement-card__mark,
+body.app-shell-on .app-view .achievement-card__institution {
+  color: #e6c87a !important;
+  border-color: rgba(212, 175, 55, 0.4) !important;
+}
+
+body.app-shell-on .app-view .reflection-card__meta,
+body.app-shell-on .app-view .reflection-card__meta time,
+body.app-shell-on .app-view .reflection-featured-label {
+  color: #b8ad97 !important;
+}
+
+/* --- Forms: dark fields, off-white text, gold borders --- */
+body.app-shell-on .app-view input,
+body.app-shell-on .app-view textarea,
+body.app-shell-on .app-view select {
+  background: #111008 !important;
+  color: #f5ead2 !important;
+  border: 1px solid rgba(212, 175, 55, 0.4) !important;
+}
+
+body.app-shell-on .app-view input::placeholder,
+body.app-shell-on .app-view textarea::placeholder {
+  color: #9a917e !important;
+}
+
+/* --- Quote areas --- */
+body.app-shell-on .app-view .quote-wall-grid span,
+body.app-shell-on .app-view .quote-wall blockquote,
+body.app-shell-on .app-view .quote-banner blockquote {
+  color: #e8cd85 !important;
+}
+
+/* --- Footer joins the app world too --- */
+body.app-shell-on .site-footer {
+  background: #000000 !important;
+  background-image: none !important;
+  color: #b8ad97 !important;
+  border-top: 1px solid rgba(212, 175, 55, 0.25) !important;
+}
+
+body.app-shell-on .site-footer a {
+  color: #e6c87a !important;
+}
+
+/* ============================================================
+   HERO — a real hero again: her portrait as the visual, a dark
+   gradient over its base, her name in gold serif over the
+   gradient, roles in off-white, gold CTAs below.
+   ============================================================ */
+body.app-shell-on .app-view .hero {
+  min-height: 0 !important;
+  padding: 18px 0 30px !important;
+  overflow: hidden;
+  background: #000000 !important;
+}
+
+body.app-shell-on .app-view .hero-glow {
+  display: none !important;
+}
+
+body.app-shell-on .app-view .hero::after {
+  display: none !important;
+}
+
+body.app-shell-on .app-view .hero-grid {
+  display: flex !important;
+  flex-direction: column;
+  gap: 0;
+}
+
+body.app-shell-on .app-view .portrait-card {
+  order: -1;
+  transform: none !important;
+  width: 100%;
+  margin: 0;
+}
+
+body.app-shell-on .app-view .portrait-frame {
+  aspect-ratio: 4 / 5;
+  min-height: 0 !important;
+  width: 100%;
+  border-radius: 20px;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6) !important;
+  background: #0d0b08 !important;
+}
+
+body.app-shell-on .app-view .portrait-frame::after {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 52%, rgba(0, 0, 0, 0.55) 80%, rgba(0, 0, 0, 0.92) 100%) !important;
+}
+
+body.app-shell-on .app-view .portrait-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+body.app-shell-on .app-view .portrait-caption {
+  color: #a99f8a !important;
+  margin-top: 14px;
+  text-align: left;
+}
+
+body.app-shell-on .app-view .hero-copy {
+  position: relative;
+  z-index: 2;
+  margin-top: -132px;
+  padding: 72px 20px 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0.88) 62px, #000000 118px);
+  max-width: none;
+}
+
+body.app-shell-on .app-view .hero-meta {
+  margin-bottom: 10px;
+}
+
+body.app-shell-on .app-view .hero-availability {
+  color: #e9e1cf !important;
+  border-color: rgba(212, 175, 55, 0.5) !important;
+  background: rgba(0, 0, 0, 0.45) !important;
+}
+
+body.app-shell-on .app-view .hero-availability::before {
+  background: #d4af37 !important;
+}
+
+body.app-shell-on .app-view .hero h1 {
+  color: #e8cd85 !important;
+  font-size: clamp(2.7rem, 12vw, 4.4rem) !important;
+  margin-top: 6px;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.8);
+}
+
+body.app-shell-on .app-view .hero .subtitle {
+  color: #f0e7d3 !important;
+  font-size: 0.82rem !important;
+  margin-top: 12px;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8);
+}
+
+body.app-shell-on .app-view .hero h2 {
+  color: #f5ead2 !important;
+  font-size: clamp(1.45rem, 6vw, 2.1rem) !important;
+  margin-top: 16px;
+  max-width: 34ch;
+}
+
+body.app-shell-on .app-view .hero-actions {
+  margin-top: 24px;
+  gap: 10px;
+}
+
+body.app-shell-on .app-view .hero-proof {
+  margin-top: 26px;
+  border-top: 1px solid rgba(212, 175, 55, 0.25);
+  padding-top: 16px;
+}
+
+body.app-shell-on .app-view .hero-proof strong {
+  color: #e8cd85 !important;
+}
+
+body.app-shell-on .app-view .hero-proof small {
+  color: #b8ad97 !important;
+}
