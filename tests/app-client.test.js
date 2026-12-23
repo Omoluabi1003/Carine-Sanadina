@@ -27,7 +27,9 @@ const DATA = dataSandbox.window.CARINE_APP_DATA || dataSandbox.module.exports;
 const coreSandbox = loadModule('client.js');
 const {
   PlayerEngine, ViewRouter, searchCatalog, mergeVideos, toggleId,
-  splashMode, buildInvitePayload, submitInvite
+  splashMode, buildInvitePayload, submitInvite,
+  findById, checkinFor, dateKeyOf, withCheckin, checkinMonthDays,
+  withVisitDay, kintsugiVeins, kintsugiLine, roadProgress, buildDovePayload
 } = coreSandbox.module.exports;
 
 class FakeAudio {
@@ -383,4 +385,143 @@ test('invite send posts the payload and failure keeps the UI honest', async () =
   assert.equal(offline.ok, false);
   const noFetch = await submitInvite(payload, null, '/api/invite');
   assert.equal(noFetch.ok, false);
+});
+
+/* ---------------- The signature set ---------------- */
+
+test('signature data is complete and mapped to the real catalog', () => {
+  const sig = DATA.signature;
+  assert.ok(sig, 'signature block exists');
+  assert.deepEqual(JSON.parse(JSON.stringify(sig.checkin.colors.map((c) => c.id))), ['red', 'blue', 'green', 'gold']);
+  for (const color of sig.checkin.colors) {
+    assert.ok(findById(DATA.tracks, color.trackId), color.id + ' maps to a real track');
+    assert.ok(findById(DATA.chapters, color.chapterId), color.id + ' maps to a real chapter');
+  }
+  assert.equal(sig.kintsugi.totalVeins, 12);
+  assert.equal(sig.kintsugi.lines.length, 5);
+  assert.ok(sig.releasePrompts.length >= 4, 'burn prompts exist');
+  assert.match(sig.release.privacyLine, /stays on this phone/);
+  assert.equal(sig.release.trackId, 'consolation');
+  /* Every dove line is one of her existing lines — chapter quotes or the
+   * profile quote. Nothing is put in her mouth that she has not said. */
+  const herLines = new Set(DATA.chapters.map((c) => c.quote).filter(Boolean));
+  herLines.add(DATA.profile.quote);
+  for (const line of sig.dove.lines) {
+    assert.ok(herLines.has(line), 'dove line must come from her existing content: ' + line.slice(0, 40));
+  }
+});
+
+test('check-in routing returns the mapped trio for each color', () => {
+  for (const color of DATA.signature.checkin.colors) {
+    const gift = checkinFor(DATA, color.id);
+    assert.ok(gift, color.id);
+    assert.equal(gift.color.id, color.id);
+    assert.equal(gift.track.id, color.trackId);
+    assert.equal(gift.chapter.id, color.chapterId);
+    assert.equal(gift.line, gift.chapter.quote, 'the line to carry is the chapter’s own quote');
+  }
+  assert.equal(checkinFor(DATA, 'purple'), null);
+  assert.equal(checkinFor(DATA, ''), null);
+});
+
+test('check-ins persist by date and the month renders as weather', () => {
+  const start = {};
+  const day1 = withCheckin(start, '2027-03-04', 'red');
+  assert.deepEqual(start, {}, 'the stored object is never mutated in place');
+  assert.equal(day1['2027-03-04'], 'red');
+  const day2 = withCheckin(day1, '2027-03-04', 'gold');
+  assert.equal(day2['2027-03-04'], 'gold', 'the weather can change within a day');
+  const day3 = withCheckin(day2, '2027-03-09', 'blue');
+  const march = checkinMonthDays(day3, 2027, 2);
+  assert.equal(march.length, 31);
+  assert.equal(march[3].colorId, 'gold');
+  assert.equal(march[8].colorId, 'blue');
+  assert.equal(march[0].colorId, null, 'a day with no check-in is quiet, not failed');
+  const feb = checkinMonthDays({}, 2027, 1);
+  assert.equal(feb.length, 28);
+  assert.equal(dateKeyOf(new Date(2027, 2, 4)), '2027-03-04');
+});
+
+test('kintsugi veins grow with return days and never decrease', () => {
+  const total = DATA.signature.kintsugi.totalVeins;
+  let days = [];
+  days = withVisitDay(days, '2027-03-01');
+  days = withVisitDay(days, '2027-03-01');
+  assert.equal(days.length, 1, 'the same day counts once');
+  days = withVisitDay(days, '2027-03-03');
+  assert.equal(kintsugiVeins(days.length, total), 2);
+  let previous = 0;
+  for (let n = 0; n <= 20; n++) {
+    const veins = kintsugiVeins(n, total);
+    assert.ok(veins >= previous, 'veins never decrease as days grow');
+    assert.ok(veins <= total, 'veins never exceed the heart');
+    previous = veins;
+  }
+  assert.equal(kintsugiVeins(99, total), total, 'the heart caps at full repair');
+  assert.equal(kintsugiVeins(0, total), 0);
+  const lines = DATA.signature.kintsugi.lines;
+  assert.equal(kintsugiLine(lines, 0, total), lines[0]);
+  assert.equal(kintsugiLine(lines, total, total), lines[lines.length - 1]);
+  let lastIdx = 0;
+  for (let v = 0; v <= total; v++) {
+    const idx = lines.indexOf(kintsugiLine(lines, v, total));
+    assert.ok(idx >= lastIdx, 'the line only ever moves forward');
+    lastIdx = idx;
+  }
+});
+
+test('road progress maps scroll fraction monotonically to sky phase', () => {
+  assert.equal(roadProgress(0, 2000, 500), 0);
+  assert.equal(roadProgress(1500, 2000, 500), 1);
+  assert.equal(roadProgress(750, 2000, 500), 0.5);
+  assert.equal(roadProgress(-40, 2000, 500), 0, 'overscroll clamps to the storm');
+  assert.equal(roadProgress(9999, 2000, 500), 1, 'overscroll clamps to the sunrise');
+  assert.equal(roadProgress(0, 400, 500), 1, 'a road too short to scroll rests at sunrise');
+  let prev = -1;
+  for (let top = 0; top <= 1500; top += 75) {
+    const phase = roadProgress(top, 2000, 500);
+    assert.ok(phase >= prev, 'phase is monotonic in scroll');
+    prev = phase;
+  }
+});
+
+test('dove payload carries the chosen line and the item deep link', () => {
+  const base = 'https://carine-sanadina.vercel.app';
+  const line = DATA.signature.dove.lines[2];
+  const song = buildDovePayload(DATA, { line, kind: 'track', id: 'consolation', base });
+  assert.equal(song.line, line);
+  assert.equal(song.itemName, 'Consolation');
+  assert.ok(song.text.includes(line), 'payload text carries the line');
+  assert.ok(song.text.includes('Consolation'), 'payload text names the item');
+  assert.equal(song.url, base + '/#/song/consolation');
+
+  const book = buildDovePayload(DATA, { kind: 'book', id: 'if-its-red-toxic', base });
+  assert.equal(book.url, base + '/#/book/if-its-red-toxic');
+  assert.equal(book.line, DATA.signature.dove.lines[0], 'no line chosen falls back to the first');
+
+  const chapter = buildDovePayload(DATA, { kind: 'chapter', id: 'red-flags-peace', base: base + '/' });
+  assert.equal(chapter.url, base + '/#/chapter/red-flags-peace', 'a trailing slash on the base is normalized');
+
+  const plain = buildDovePayload(DATA, { base });
+  assert.equal(plain.url, base + '/');
+  assert.equal(plain.itemName, '');
+});
+
+test('release the red: prompts exist and typed words are never stored', () => {
+  assert.ok(DATA.signature.releasePrompts.length >= 4);
+  for (const prompt of DATA.signature.releasePrompts) {
+    assert.ok(typeof prompt === 'string' && prompt.length > 8);
+  }
+  /* The privacy promise is structural, not a label: the release flow's
+   * own source contains no storage call at all, so what a visitor types
+   * cannot be written anywhere — it lives in the textarea and burns. */
+  const source = readFileSync(join(appDir, 'client.js'), 'utf8');
+  const start = source.indexOf('function openRelease');
+  assert.ok(start >= 0, 'openRelease exists');
+  const rest = source.slice(start + 10);
+  const end = rest.indexOf('\n  function ');
+  const region = rest.slice(0, end >= 0 ? end : 4000);
+  assert.ok(!/store\.set|store\.setJSON|localStorage|sessionStorage/.test(region),
+    'the release flow must never write the typed text to storage');
+  assert.ok(region.includes('SIG.release.privacyLine'), 'the screen states the privacy line from data');
 });

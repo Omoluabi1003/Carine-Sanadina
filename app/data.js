@@ -328,6 +328,81 @@
       reflectionsHeading: 'Healing notes inspired by Carine’s books, music, and restoration-centered themes.'
     },
 
+    /* The signature set — features that could only be hers. Every line
+     * below is drawn from content already in this module (chapter quotes,
+     * the profile quote) or written in her themes as app copy; nothing is
+     * presented as a quotation from her books beyond what the chapters
+     * already carry. */
+    signature: {
+      checkin: {
+        title: 'How is your heart today?',
+        intro: 'Name today’s weather. Carine will meet you there — with a song, a chapter, and one line to carry.',
+        giftLabel: 'For your heart today',
+        monthTitle: 'This month’s weather',
+        monthNote: 'Every day is weather. A quiet day is not a lost day.',
+        colors: [
+          { id: 'red', name: 'Red', meaning: 'In the storm — something feels toxic', trackId: 'consolation', chapterId: 'red-flags-peace' },
+          { id: 'blue', name: 'Blue', meaning: 'Heavy — grieving, carrying a lot', trackId: 'gentillesse', chapterId: 'hidden-pain-visible-language' },
+          { id: 'green', name: 'Green', meaning: 'Growing — steady, taking root', trackId: 'reason', chapterId: 'kindness-as-practice' },
+          { id: 'gold', name: 'Gold', meaning: 'Grateful — shining, even a little', trackId: 'matondo', chapterId: 'road-to-sunshine-faith' }
+        ]
+      },
+      road: {
+        kicker: 'The Road to Sunshine',
+        title: 'The Road to Sunshine',
+        intro: 'Walk her story from the storm to the sunrise. Each milestone is a chapter — tap one to read.'
+      },
+      release: {
+        title: 'Release the Red',
+        intro: 'Some words were never yours to carry. Write one here — a lie you were told, a pain you never named — and watch it burn into a dove.',
+        privacyLine: 'What you write here stays on this phone and is gone when it burns.',
+        promptLabel: 'Or begin with one of these:',
+        placeholder: 'Write the lie, or the pain…',
+        buttonLabel: 'Release it',
+        afterLine: 'Pain may shape the story, but it does not get to own the ending.',
+        trackId: 'consolation',
+        playLabel: 'Hear Consolation'
+      },
+      kintsugi: {
+        title: 'Your journey',
+        totalVeins: 12,
+        note: 'Each day you return, one more vein of gold is drawn into the heart. Nothing is lost on the days between — repair keeps its own time.',
+        lines: [
+          'Every repair begins with a single line of gold.',
+          'The cracks are not the end of the story.',
+          'Gold is finding its way into what was broken.',
+          'What was broken is becoming beautiful.',
+          'Restored — and more precious for the repair.'
+        ]
+      },
+      dove: {
+        title: 'Send a Dove',
+        intro: 'Choose a line of hers to carry to someone who needs it today.',
+        shareTitle: 'A dove from Carine Sanadina',
+        shareLabel: 'Share',
+        copyLabel: 'Copy the dove',
+        copiedLabel: 'Copied — send it with love',
+        whatsappLabel: 'Send via WhatsApp',
+        lines: [
+          'Pain may shape the story, but it does not get to own the ending.',
+          'What costs your peace is asking for discernment.',
+          'Hope does not deny the storm; it keeps a lamp lit through it.',
+          'Healing often starts as a private decision to breathe again.',
+          'Gentleness can still be strong enough to change a room.',
+          'Comfort gives courage somewhere safe to begin again.',
+          'Truth can be firm without losing tenderness.',
+          'Survival is not the end of the story. Healing can become a language. Faith gives the broken places a future.'
+        ]
+      },
+      releasePrompts: [
+        'The lie that I am too much to love.',
+        'The pain I never told anyone about.',
+        'The words that were spoken over me.',
+        'The shame that was never mine to carry.',
+        'The fear that this is how it will always be.'
+      ]
+    },
+
     invite: {
       heading: 'Invite the voice. Share the story. Build a healing-centered moment.',
       body: 'Choose the gentlest path for your invitation—speaking, advocacy collaboration, media conversation, music partnership, or a book-centered gathering shaped by resilience, faith, and restoration.',

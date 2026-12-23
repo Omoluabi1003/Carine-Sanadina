@@ -383,6 +383,118 @@
     });
   }
 
+  /* ---------------- Core: signature-set logic (DOM-free, testable) ----------------
+   * The features that could only be Carine's: the Is It Red? check-in,
+   * the Road to Sunshine, Release the Red, the Kintsugi Heart and
+   * Send a Dove. All state is local to the device; nothing here scores,
+   * streaks or shames — a missed day is just weather. */
+
+  function findById(list, id) {
+    var found = null;
+    (list || []).forEach(function (item) { if (item && item.id === id) found = item; });
+    return found;
+  }
+
+  /* The check-in routes a color to its curated trio from the catalog:
+   * one song, one chapter, and that chapter's own line to carry. */
+  function checkinFor(data, colorId) {
+    var sig = data && data.signature && data.signature.checkin;
+    if (!sig) return null;
+    var color = findById(sig.colors, colorId);
+    if (!color) return null;
+    var track = findById(data.tracks, color.trackId);
+    var chapter = findById(data.chapters, color.chapterId);
+    if (!track || !chapter) return null;
+    return {
+      color: color,
+      track: track,
+      chapter: chapter,
+      line: chapter.quote || data.profile.quote
+    };
+  }
+
+  function dateKeyOf(date) {
+    var m = String(date.getMonth() + 1).padStart(2, '0');
+    var d = String(date.getDate()).padStart(2, '0');
+    return date.getFullYear() + '-' + m + '-' + d;
+  }
+
+  /* Check-ins persist by date key. Returns a new object; the input is
+   * never mutated, and a null color clears the day. */
+  function withCheckin(checkins, dateKey, colorId) {
+    var next = {};
+    Object.keys(checkins || {}).forEach(function (k) { next[k] = checkins[k]; });
+    if (colorId) next[dateKey] = colorId; else delete next[dateKey];
+    return next;
+  }
+
+  /* The month as weather: one entry per day of the month, each carrying
+   * the color named that day (or null — a quiet day, not a lost day). */
+  function checkinMonthDays(checkins, year, monthIndex) {
+    var daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+    var out = [];
+    for (var day = 1; day <= daysInMonth; day++) {
+      var key = year + '-' + String(monthIndex + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+      out.push({ day: day, dateKey: key, colorId: (checkins && checkins[key]) || null });
+    }
+    return out;
+  }
+
+  function withVisitDay(days, key) {
+    var list = (days || []).slice();
+    if (list.indexOf(key) === -1) { list.push(key); list.sort(); }
+    return list;
+  }
+
+  /* One new gold vein per return day, capped at the heart's veins.
+   * The count can only ever grow: repair is never taken back. */
+  function kintsugiVeins(visitDayCount, totalVeins) {
+    var n = Math.max(0, Math.floor(Number(visitDayCount) || 0));
+    var total = Math.max(0, Math.floor(Number(totalVeins) || 0));
+    return Math.min(n, total);
+  }
+
+  function kintsugiLine(lines, veins, totalVeins) {
+    if (!lines || !lines.length) return '';
+    if (!totalVeins || veins <= 0) return lines[0];
+    if (veins >= totalVeins) return lines[lines.length - 1];
+    var idx = Math.round((veins / totalVeins) * (lines.length - 1));
+    return lines[Math.min(lines.length - 1, Math.max(1, idx))];
+  }
+
+  /* Scroll fraction along the Road, clamped and monotonic: 0 at the
+   * storm, 1 at the sunrise. A road too short to scroll shows sunrise. */
+  function roadProgress(scrollTop, scrollHeight, clientHeight) {
+    var max = (scrollHeight || 0) - (clientHeight || 0);
+    if (max <= 0) return 1;
+    var f = (scrollTop || 0) / max;
+    return f < 0 ? 0 : (f > 1 ? 1 : f);
+  }
+
+  /* A dove to send: one of her lines, optionally carrying a book, song
+   * or chapter, with a deep link back into the app at that item. */
+  function buildDovePayload(data, selection) {
+    selection = selection || {};
+    var dove = (data && data.signature && data.signature.dove) || {};
+    var lines = dove.lines || [];
+    var line = selection.line || lines[0] || '';
+    var base = String(selection.base || '').replace(/#.*$/, '').replace(/\/+$/, '');
+    var item = null;
+    var frag = '';
+    if (selection.kind === 'book') { item = findById(data.books, selection.id); if (item) frag = '#/book/' + item.id; }
+    else if (selection.kind === 'track') { item = findById(data.tracks, selection.id); if (item) frag = '#/song/' + item.id; }
+    else if (selection.kind === 'chapter') { item = findById(data.chapters, selection.id); if (item) frag = '#/chapter/' + item.id; }
+    var itemName = item ? (item.shortTitle || item.title) : '';
+    var text = '“' + line + '”\n— ' + (itemName ? 'from ' + itemName + ', by ' : '') + 'Carine Sanadina\nOpen her app:';
+    return {
+      title: dove.shareTitle || 'A dove from Carine Sanadina',
+      text: text,
+      url: base + '/' + frag,
+      line: line,
+      itemName: itemName
+    };
+  }
+
   var api = {
     PlayerEngine: PlayerEngine,
     ViewRouter: ViewRouter,
@@ -391,7 +503,17 @@
     toggleId: toggleId,
     splashMode: splashMode,
     buildInvitePayload: buildInvitePayload,
-    submitInvite: submitInvite
+    submitInvite: submitInvite,
+    findById: findById,
+    checkinFor: checkinFor,
+    dateKeyOf: dateKeyOf,
+    withCheckin: withCheckin,
+    checkinMonthDays: checkinMonthDays,
+    withVisitDay: withVisitDay,
+    kintsugiVeins: kintsugiVeins,
+    kintsugiLine: kintsugiLine,
+    roadProgress: roadProgress,
+    buildDovePayload: buildDovePayload
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -716,6 +838,39 @@
     }
   }
 
+  /* ---------------- Full-screen layer (signature screens) ----------------
+   * The check-in and Release the Red live on a dedicated screen, like the
+   * detail screens for books and chapters — not in a bottom sheet. */
+
+  var screenEl = $('[data-screen]');
+  var screenBody = $('[data-screen-body]');
+  var screenTitleEl = $('[data-screen-title]');
+
+  function hideScreen() {
+    if (screenEl.hidden) return;
+    screenEl.hidden = true;
+    document.body.style.overflow = '';
+    screenBody.replaceChildren();
+  }
+  function openScreen(title, contentNode) {
+    for (var i = layerStack.length - 1; i >= 0; i--) {
+      if (layerStack[i].name === 'screen' || layerStack[i].name === 'sheet' || layerStack[i].name === 'detail') {
+        layerStack.splice(i, 1);
+      }
+    }
+    hideSheet();
+    hideDetail();
+    hideScreen();
+    screenTitleEl.textContent = title || '';
+    screenBody.replaceChildren(contentNode);
+    screenBody.scrollTop = 0;
+    screenEl.hidden = false;
+    document.body.style.overflow = 'hidden';
+    openLayer('screen', hideScreen);
+  }
+  function closeScreen() { if (!closeLayer('screen')) hideScreen(); }
+  $('[data-screen-back]').addEventListener('click', function () { closeScreen(); });
+
   /* ---------------- Personal library (local, no accounts) ---------------- */
 
   var FAV_KEY = 'carine-app-fav-tracks';
@@ -896,6 +1051,10 @@
   npShuffle.addEventListener('click', function () { vibrate(); engine.setShuffle(!engine.shuffle); });
   npRepeat.addEventListener('click', function () { vibrate(); engine.cycleRepeat(); });
   $('[data-np-retry]').addEventListener('click', function () { engine.retry(); });
+  $('[data-np-dove]').addEventListener('click', function () {
+    var track = engine.current();
+    if (track) openDove({ kind: 'track', id: track.id });
+  });
   $('[data-np-skip]').addEventListener('click', function () { engine.next(); });
   $('[data-nowplaying-close]').addEventListener('click', function () { closeNowPlaying(); });
   npSeek.addEventListener('input', function () { seeking = true; npCurrent.textContent = fmt(Number(npSeek.value)); });
@@ -980,6 +1139,9 @@
       if (active) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
     });
     moveIndicator(name);
+    if (name === 'story') {
+      requestAnimationFrame(function () { layoutRoad(); updateRoadPhase(); });
+    }
     if (!fromHistory) {
       try { window.history.pushState({ carineView: name }, ''); } catch (e) {}
     }
@@ -987,7 +1149,7 @@
   dockTabs.forEach(function (tab) {
     tab.addEventListener('click', function () { go(tab.dataset.tab); });
   });
-  window.addEventListener('resize', function () { moveIndicator(router.current); });
+  window.addEventListener('resize', function () { moveIndicator(router.current); layoutRoad(); });
 
   /* ---------------- Shared builders ---------------- */
 
@@ -1138,6 +1300,28 @@
     });
     frag.appendChild(stats);
 
+    /* The signature set lives on Home: the check-in, the Kintsugi Heart,
+     * and the doors into Release the Red and Send a Dove. */
+    var sigHead = el('div', 'section-label');
+    sigHead.appendChild(el('h3', '', 'Only here'));
+    frag.appendChild(sigHead);
+    checkinHost = el('div');
+    frag.appendChild(checkinHost);
+    kintsugiHost = el('div');
+    frag.appendChild(kintsugiHost);
+    var sigRows = el('div', 'disc-rows');
+    [['release', 'Release', SIG.release.title, SIG.release.intro], ['dove', 'Send', SIG.dove.title, SIG.dove.intro]].forEach(function (d) {
+      var row = el('button', 'disc-row pressable');
+      row.type = 'button';
+      row.append(el('span', 'disc-kicker', d[1]), el('span', 'disc-label', d[2]), el('span', 'disc-arrow', '›'));
+      row.setAttribute('aria-label', d[2] + ' — ' + d[3]);
+      row.addEventListener('click', function () {
+        if (d[0] === 'release') openRelease(); else openDove(null);
+      });
+      sigRows.appendChild(row);
+    });
+    frag.appendChild(sigRows);
+
     continueHost = el('div');
     frag.appendChild(continueHost);
     renderContinueRow(engine.state());
@@ -1225,6 +1409,7 @@
     v.replaceChildren(frag);
     renderLibrary();
     renderContinueRow(engine.state());
+    refreshSignatureUI();
   }
 
   /* ---------------- Books: floating cards + full detail screen ---------------- */
@@ -1238,6 +1423,10 @@
     var buy = el('a', 'btn btn-primary btn-block', book.buyLabel);
     buy.href = book.buyUrl; buy.target = '_blank'; buy.rel = 'noopener noreferrer';
     wrap.append(meta, img, title, desc, buy);
+    var doveBtn = el('button', 'btn btn-block', '🕊 ' + SIG.dove.title);
+    doveBtn.type = 'button';
+    doveBtn.addEventListener('click', function () { openDove({ kind: 'book', id: book.id }); });
+    wrap.appendChild(doveBtn);
     openDetail(wrap, { title: book.title, text: book.description });
   }
 
@@ -1424,6 +1613,10 @@
       mark.classList.toggle('btn-primary', on);
     });
     wrap.appendChild(mark);
+    var doveBtn = el('button', 'btn btn-block', '🕊 ' + SIG.dove.title);
+    doveBtn.type = 'button';
+    doveBtn.addEventListener('click', function () { openDove({ kind: 'chapter', id: chapter.id }); });
+    wrap.appendChild(doveBtn);
     var idx = DATA.chapters.indexOf(chapter);
     var nextChapter = DATA.chapters[idx + 1];
     if (nextChapter) {
@@ -1445,14 +1638,107 @@
     });
   }
 
+  /* ---- The Road to Sunshine: Story is a journey, not a list ----
+   * One continuous sky hangs behind the chapters: storm-grey at the top,
+   * full gold sunrise at the bottom. Scrolling walks the road — a gold
+   * path draws itself down through the chapters as milestones, and the
+   * sun travels its arc as the sky clears. Reduced motion: the sunrise
+   * is simply there, and the path is fully drawn. */
+
+  var ROAD_SKIES = [
+    ['#22242a', '#2e2a30', '#3a2f33'],
+    ['#38303e', '#57404a', '#6e4a3f'],
+    ['#6e4a3f', '#a06a44', '#c98d4e'],
+    ['#7d5230', '#d8a24e', '#f0cd7e']
+  ];
+  function mixChannel(a, b, f) { return Math.round(a + (b - a) * f); }
+  function hexRgb(hex) {
+    return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+  }
+  function skyGradient(phase) {
+    var scaled = Math.min(0.9999, Math.max(0, phase)) * (ROAD_SKIES.length - 1);
+    var idx = Math.floor(scaled);
+    var f = scaled - idx;
+    var top = ROAD_SKIES[idx], bottom = ROAD_SKIES[idx + 1];
+    var stops = top.map(function (hex, i) {
+      var a = hexRgb(hex), b = hexRgb(bottom[i]);
+      return 'rgb(' + mixChannel(a[0], b[0], f) + ',' + mixChannel(a[1], b[1], f) + ',' + mixChannel(a[2], b[2], f) + ')';
+    });
+    return 'linear-gradient(180deg, ' + stops[0] + ' 0%, ' + stops[1] + ' 55%, ' + stops[2] + ' 100%)';
+  }
+
+  var roadParts = null;
+  function layoutRoad() {
+    if (!roadParts) return;
+    var wrap = roadParts.wrap;
+    var stopsEl = roadParts.stops;
+    var height = wrap.offsetHeight;
+    if (!height) return;
+    var svgRect = roadParts.svg.getBoundingClientRect();
+    var lineX = stopsEl.getBoundingClientRect().left - svgRect.left + 1;
+    var svgH = Math.max(1, Math.round(svgRect.height));
+    var d = 'M ' + lineX + ' 0';
+    var y = 0;
+    var dir = 1;
+    while (y < svgH) {
+      var step = Math.min(150, svgH - y);
+      d += ' C ' + (lineX + 9 * dir) + ' ' + (y + step * 0.35) + ', ' + (lineX - 9 * dir) + ' ' + (y + step * 0.7) + ', ' + lineX + ' ' + (y + step);
+      y += step;
+      dir = -dir;
+    }
+    roadParts.path.setAttribute('d', d);
+    roadParts.path.setAttribute('vector-effect', 'non-scaling-stroke');
+    roadParts.svg.setAttribute('viewBox', '0 0 ' + Math.max(1, Math.round(svgRect.width)) + ' ' + svgH);
+    try {
+      var len = roadParts.path.getTotalLength();
+      roadParts.path.style.strokeDasharray = String(len);
+      roadParts.len = len;
+    } catch (e) { roadParts.len = 0; }
+    updateRoadPhase();
+  }
+  function updateRoadPhase() {
+    if (!roadParts) return;
+    var v = viewEls.story;
+    var phase = REDUCED ? 1 : roadProgress(v.scrollTop, v.scrollHeight, v.clientHeight);
+    roadParts.sky.style.background = skyGradient(phase);
+    var sun = roadParts.sun;
+    sun.style.left = (12 + phase * 58) + '%';
+    sun.style.bottom = (8 + Math.sin(phase * Math.PI) * 46) + '%';
+    sun.style.opacity = String(0.35 + phase * 0.65);
+    if (roadParts.len) {
+      roadParts.path.style.strokeDashoffset = REDUCED ? '0' : String(roadParts.len * (1 - phase));
+    }
+  }
+
   function renderStory() {
     var v = viewEls.story;
     var frag = document.createDocumentFragment();
+
+    var wrap = el('div', 'road-wrap');
+    var sky = el('div', 'road-sky');
+    var sun = el('div', 'road-sun');
+    sky.appendChild(sun);
+    wrap.appendChild(sky);
+
+    var content = el('div', 'road-content');
     var head = el('div', 'screen-head');
-    head.append(el('p', 'eyebrow', DATA.storyIntro.kicker), el('h2', 'screen-title', DATA.storyIntro.heading),
-      el('p', 'screen-sub', DATA.storyIntro.reflectionsHeading));
-    frag.appendChild(head);
+    head.append(el('p', 'eyebrow', SIG.road.kicker), el('h2', 'screen-title', SIG.road.title),
+      el('p', 'screen-sub', SIG.road.intro));
+    content.appendChild(head);
+
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'road-svg');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('preserveAspectRatio', 'none');
+    var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('class', 'road-path');
+    svg.appendChild(path);
+    content.appendChild(svg);
+
+    var stops = el('div', 'road-stops');
     DATA.chapters.forEach(function (chapter) {
+      var stop = el('div', 'road-stop');
+      stop.appendChild(el('span', 'road-node'));
       var row = el('div', 'chapter-row pressable');
       row.dataset.chapter = chapter.id;
       row.setAttribute('role', 'button');
@@ -1477,10 +1763,22 @@
       row.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
       });
-      frag.appendChild(row);
+      stop.appendChild(row);
+      stops.appendChild(stop);
     });
+    content.appendChild(stops);
+    wrap.appendChild(content);
+    frag.appendChild(wrap);
     v.replaceChildren(frag);
     markContinueChip();
+
+    roadParts = { wrap: wrap, sky: sky, sun: sun, svg: svg, path: path, stops: stops, len: 0 };
+    var ticking = false;
+    v.addEventListener('scroll', function () {
+      if (REDUCED || ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () { ticking = false; updateRoadPhase(); });
+    }, { passive: true });
   }
 
   /* ---------------- Invite (guided steps + real submission) ---------------- */
@@ -1701,6 +1999,503 @@
     v.replaceChildren(frag);
   }
 
+  /* ---------------- Signature set: hers alone ----------------
+   * Is It Red? · The Road to Sunshine · Release the Red · The Kintsugi
+   * Heart · Send a Dove. All state below is local to this device. */
+
+  var SIG = DATA.signature;
+  var CHECKIN_KEY = 'carine-app-checkins';
+  var VISITS_KEY = 'carine-app-visit-days';
+  var VEINS_SEEN_KEY = 'carine-app-veins-seen';
+  var REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function checkins() { return store.getJSON(CHECKIN_KEY, {}); }
+  function visitDays() { return store.getJSON(VISITS_KEY, []); }
+  function noteVisitToday() {
+    var days = withVisitDay(visitDays(), dateKeyOf(new Date()));
+    store.setJSON(VISITS_KEY, days);
+    return days;
+  }
+  function todaysCheckin() { return checkins()[dateKeyOf(new Date())] || null; }
+
+  var checkinHost = null;
+  var kintsugiHost = null;
+
+  function colorDot(colorId, cls) {
+    var dot = el('span', 'color-dot dot-' + colorId + (cls ? ' ' + cls : ''));
+    dot.setAttribute('aria-hidden', 'true');
+    return dot;
+  }
+
+  function renderCheckinCard() {
+    if (!checkinHost) return;
+    checkinHost.replaceChildren();
+    var card = el('button', 'checkin-card pressable');
+    card.type = 'button';
+    card.setAttribute('aria-label', SIG.checkin.title);
+    var todayId = todaysCheckin();
+    var gift = todayId ? checkinFor(DATA, todayId) : null;
+    if (gift) {
+      var top = el('span', 'checkin-top');
+      top.append(colorDot(gift.color.id), el('span', 'checkin-today', 'Today your heart is ' + gift.color.name));
+      card.append(top, el('span', 'checkin-line', '“' + gift.line + '”'));
+    } else {
+      card.appendChild(el('span', 'checkin-q', SIG.checkin.title));
+      var dots = el('span', 'checkin-dots');
+      SIG.checkin.colors.forEach(function (c) { dots.appendChild(colorDot(c.id, 'dot-big')); });
+      card.appendChild(dots);
+    }
+    card.addEventListener('click', function () { vibrate(); openCheckin(); });
+    checkinHost.appendChild(card);
+  }
+
+  /* The Kintsugi Heart: one gold vein per return day, drawn into a
+   * cracked heart. It only ever gains gold — repair is never taken back. */
+  var KINTSUGI_VEINS = [
+    'M50 22 L45 33 L51 42', 'M45 33 L35 36 L29 30', 'M51 42 L61 47 L58 58',
+    'M35 36 L33 48 L25 52', 'M61 47 L73 44 L80 51', 'M33 48 L39 59 L34 69',
+    'M58 58 L51 66 L53 76', 'M39 59 L50 63', 'M25 52 L18 60 L23 71',
+    'M80 51 L86 59 L81 69', 'M51 66 L45 78 L50 84', 'M34 69 L44 74'
+  ];
+  var KINTSUGI_HEART = 'M50 86 C22 66 10 50 10 32 C10 18 20 8 33 8 C42 8 48 14 50 22 C52 14 58 8 67 8 C80 8 90 18 90 32 C90 50 78 66 50 86 Z';
+
+  function renderKintsugi() {
+    if (!kintsugiHost) return;
+    kintsugiHost.replaceChildren();
+    var total = SIG.kintsugi.totalVeins;
+    var veins = kintsugiVeins(visitDays().length, total);
+    var seen = Number(store.get(VEINS_SEEN_KEY) || 0);
+
+    var card = el('button', 'kintsugi-card pressable');
+    card.type = 'button';
+    card.setAttribute('aria-label', SIG.kintsugi.title + ': ' + kintsugiLine(SIG.kintsugi.lines, veins, total));
+
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 100 92');
+    svg.setAttribute('class', 'kintsugi-svg');
+    svg.setAttribute('aria-hidden', 'true');
+    var heart = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    heart.setAttribute('d', KINTSUGI_HEART);
+    heart.setAttribute('class', 'kintsugi-heart');
+    svg.appendChild(heart);
+    var veinEls = [];
+    KINTSUGI_VEINS.slice(0, total).forEach(function (d, i) {
+      var vein = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      vein.setAttribute('d', d);
+      vein.setAttribute('class', 'kintsugi-vein' + (i < veins ? ' is-on' : ''));
+      svg.appendChild(vein);
+      veinEls.push(vein);
+    });
+    var copy = el('span', 'kintsugi-copy');
+    copy.append(el('span', 'kintsugi-title', SIG.kintsugi.title),
+      el('span', 'kintsugi-line', kintsugiLine(SIG.kintsugi.lines, veins, total)));
+    card.append(svg, copy);
+    card.addEventListener('click', function () {
+      var wrap = el('div');
+      wrap.append(el('p', 'eyebrow', SIG.kintsugi.title), el('h2', '', 'Repaired with gold'),
+        el('p', '', SIG.kintsugi.note),
+        el('p', 'reader-quote', '“' + kintsugiLine(SIG.kintsugi.lines, veins, total) + '”'));
+      openSheet(wrap);
+    });
+    kintsugiHost.appendChild(card);
+
+    /* Newly earned veins draw themselves in, once. */
+    if (veins > seen) {
+      veinEls.forEach(function (vein, i) {
+        if (i < seen || i >= veins) return;
+        try {
+          var len = vein.getTotalLength();
+          vein.style.strokeDasharray = String(len);
+          vein.style.strokeDashoffset = String(len);
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              vein.style.transition = 'stroke-dashoffset 1400ms ease';
+              vein.style.strokeDashoffset = '0';
+            });
+          });
+        } catch (e) {}
+      });
+      store.set(VEINS_SEEN_KEY, String(veins));
+    }
+  }
+
+  function refreshSignatureUI() {
+    renderCheckinCard();
+    renderKintsugi();
+  }
+
+  /* ---- Is It Red? — the daily color check-in ---- */
+
+  function openCheckin() {
+    var wrap = el('div', 'checkin-screen');
+    wrap.append(el('p', 'eyebrow', 'Is It Red?'), el('h2', '', SIG.checkin.title),
+      el('p', 'screen-sub', SIG.checkin.intro));
+
+    var result = el('div');
+    var monthHost = el('div');
+
+    function showGift(colorId, scroll) {
+      var gift = checkinFor(DATA, colorId);
+      if (!gift) return;
+      store.setJSON(CHECKIN_KEY, withCheckin(checkins(), dateKeyOf(new Date()), colorId));
+      refreshSignatureUI();
+      result.replaceChildren();
+      var box = el('div', 'checkin-gift');
+      var top = el('div', 'checkin-top');
+      top.append(colorDot(gift.color.id), el('span', 'checkin-today', gift.color.name + ' — ' + gift.color.meaning));
+      box.appendChild(top);
+      box.appendChild(el('p', 'checkin-line checkin-gift-line', '“' + gift.line + '”'));
+
+      var songBtn = el('button', 'gift-row pressable');
+      songBtn.type = 'button';
+      var sImg = el('img'); sImg.src = gift.track.cover; sImg.alt = '';
+      var sMain = el('span', 'gift-main');
+      sMain.append(el('span', 'gift-kicker', 'Listen'), el('span', 'gift-title', gift.track.title));
+      songBtn.append(sImg, sMain, el('span', 'gift-arrow', '▶'));
+      songBtn.addEventListener('click', function () {
+        var idx = DATA.tracks.indexOf(gift.track);
+        closeScreen();
+        go('listen');
+        engine.select(idx);
+        openNowPlaying();
+      });
+      box.appendChild(songBtn);
+
+      var chapBtn = el('button', 'gift-row pressable');
+      chapBtn.type = 'button';
+      var cMain = el('span', 'gift-main');
+      cMain.append(el('span', 'gift-kicker', 'Read'), el('span', 'gift-title', gift.chapter.title));
+      chapBtn.append(cMain, el('span', 'gift-arrow', '›'));
+      chapBtn.addEventListener('click', function () {
+        closeScreen();
+        openChapterDetail(gift.chapter);
+      });
+      box.appendChild(chapBtn);
+
+      if (gift.color.id === 'red') {
+        var releaseBtn = el('button', 'btn btn-block release-entry', SIG.release.title);
+        releaseBtn.type = 'button';
+        releaseBtn.addEventListener('click', function () { openRelease(); });
+        box.appendChild(releaseBtn);
+      }
+      result.appendChild(box);
+      if (scroll) result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'nearest' });
+    }
+
+    var grid = el('div', 'color-grid');
+    SIG.checkin.colors.forEach(function (color) {
+      var b = el('button', 'color-choice pressable');
+      b.type = 'button';
+      b.append(colorDot(color.id, 'dot-big'), el('span', 'color-name', color.name), el('span', 'color-meaning', color.meaning));
+      b.setAttribute('aria-pressed', todaysCheckin() === color.id ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        vibrate();
+        $$('.color-choice', grid).forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
+        b.setAttribute('aria-pressed', 'true');
+        showGift(color.id, true);
+      });
+      grid.appendChild(b);
+    });
+    wrap.appendChild(grid);
+    wrap.appendChild(result);
+
+    var monthBtn = el('button', 'btn btn-block', SIG.checkin.monthTitle);
+    monthBtn.type = 'button';
+    monthBtn.addEventListener('click', function () {
+      if (monthHost.childNodes.length) { monthHost.replaceChildren(); return; }
+      monthHost.replaceChildren(renderMonthWeather());
+    });
+    wrap.appendChild(monthBtn);
+    wrap.appendChild(monthHost);
+
+    var today = todaysCheckin();
+    openScreen('Is It Red?', wrap);
+    if (today) showGift(today, false);
+  }
+
+  function renderMonthWeather() {
+    var now = new Date();
+    var wrap = el('div', 'month-wrap');
+    wrap.appendChild(el('h3', 'month-title', now.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })));
+    var grid = el('div', 'month-grid');
+    var todayKey = dateKeyOf(now);
+    checkinMonthDays(checkins(), now.getFullYear(), now.getMonth()).forEach(function (entry) {
+      var cell = el('span', 'month-day' + (entry.colorId ? ' day-' + entry.colorId : '') + (entry.dateKey === todayKey ? ' is-today' : ''), String(entry.day));
+      grid.appendChild(cell);
+    });
+    wrap.appendChild(grid);
+    var legend = el('div', 'month-legend');
+    SIG.checkin.colors.forEach(function (c) {
+      var item = el('span', 'legend-item');
+      item.append(colorDot(c.id), document.createTextNode(c.name));
+      legend.appendChild(item);
+    });
+    wrap.appendChild(legend);
+    wrap.appendChild(el('p', 'screen-sub', SIG.checkin.monthNote));
+    return wrap;
+  }
+
+  /* ---- Release the Red — the burning ritual ---- */
+
+  var DOVE_PATHS = [
+    'M14 72 C34 60 52 58 70 62 C84 65 96 58 104 46',
+    'M56 62 C54 40 64 22 84 12 C80 30 82 46 90 56',
+    'M96 50 C100 42 108 38 114 40 C108 44 105 48 104 52',
+    'M14 72 L6 84 M20 68 L14 82'
+  ];
+
+  function buildDoveSvg(cls) {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 120 96');
+    svg.setAttribute('class', cls || 'dove-svg');
+    svg.setAttribute('aria-hidden', 'true');
+    DOVE_PATHS.forEach(function (d) {
+      var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', d);
+      p.setAttribute('class', 'dove-line');
+      svg.appendChild(p);
+    });
+    return svg;
+  }
+
+  function openRelease() {
+    var wrap = el('div', 'release-screen');
+    wrap.append(el('p', 'eyebrow', 'A quiet ritual'), el('h2', '', SIG.release.title),
+      el('p', 'screen-sub', SIG.release.intro));
+
+    var stage = el('div', 'release-stage');
+    var form = el('div');
+    form.appendChild(el('p', 'lib-label', SIG.release.promptLabel));
+    var chips = el('div', 'guide-starters');
+    var input = document.createElement('textarea');
+    input.className = 'release-input';
+    input.rows = 3;
+    input.placeholder = SIG.release.placeholder;
+    input.setAttribute('aria-label', 'Write the lie, or the pain');
+    SIG.releasePrompts.forEach(function (prompt) {
+      var chip = el('button', '', prompt);
+      chip.type = 'button';
+      chip.addEventListener('click', function () { input.value = prompt; input.focus(); });
+      chips.appendChild(chip);
+    });
+    form.appendChild(chips);
+    form.appendChild(input);
+    form.appendChild(el('p', 'release-privacy', SIG.release.privacyLine));
+    var goBtn = el('button', 'btn btn-primary btn-block', SIG.release.buttonLabel);
+    goBtn.type = 'button';
+    form.appendChild(goBtn);
+    wrap.append(form, stage);
+
+    goBtn.addEventListener('click', function () {
+      var text = input.value.trim();
+      if (!text) { input.focus(); return; }
+      form.hidden = true;
+      runRelease(stage, text);
+    });
+
+    openScreen(SIG.release.title, wrap);
+  }
+
+  function runRelease(stage, text) {
+    stage.replaceChildren();
+    var card = el('div', 'release-card');
+    card.appendChild(el('p', 'release-text', text));
+    var canvas = document.createElement('canvas');
+    canvas.className = 'release-canvas';
+    var dove = buildDoveSvg('dove-svg release-dove');
+    var after = el('div', 'release-after');
+    after.hidden = true;
+    after.appendChild(el('p', 'reader-quote', '“' + SIG.release.afterLine + '”'));
+    var playBtn = el('button', 'btn btn-primary btn-block', SIG.release.playLabel);
+    playBtn.type = 'button';
+    playBtn.addEventListener('click', function () {
+      var idx = DATA.tracks.findIndex(function (t) { return t.id === SIG.release.trackId; });
+      if (idx >= 0) { closeScreen(); engine.select(idx); openNowPlaying(); }
+    });
+    after.appendChild(playBtn);
+    stage.append(card, canvas, dove, after);
+
+    var consolationIdx = DATA.tracks.findIndex(function (t) { return t.id === SIG.release.trackId; });
+    var finish = function () {
+      card.style.opacity = '0';
+      canvas.style.opacity = '0';
+      dove.style.opacity = '1';
+      dove.classList.add('is-here');
+      after.hidden = false;
+      /* Her voice, as the dove forms. If the browser asks for a fresher
+       * tap, the button above is the guaranteed path. */
+      if (consolationIdx >= 0) engine.select(consolationIdx);
+    };
+
+    if (REDUCED || !canvas.getContext) {
+      card.style.transition = 'opacity 1100ms ease';
+      requestAnimationFrame(function () { card.style.opacity = '0'; });
+      window.setTimeout(finish, 1150);
+      return;
+    }
+
+    requestAnimationFrame(function () {
+      var W = card.offsetWidth, H = card.offsetHeight;
+      if (!W || !H) { finish(); return; }
+      canvas.width = W; canvas.height = H;
+      canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+      var ctx = canvas.getContext('2d');
+      if (!ctx) { finish(); return; }
+      var dovePaths = $$('.dove-line', dove);
+      var dovePts = [];
+      dovePaths.forEach(function (p) {
+        try {
+          var len = p.getTotalLength();
+          for (var s = 0; s <= len; s += 6) dovePts.push(p.getPointAtLength(s));
+        } catch (e) {}
+      });
+      var doveRect = dove.getBoundingClientRect();
+      var stageRect = stage.getBoundingClientRect();
+      var scaleX = doveRect.width / 120, scaleY = doveRect.height / 96;
+      var offX = doveRect.left - stageRect.left, offY = doveRect.top - stageRect.top;
+      var particles = [];
+      var start = performance.now();
+      var DUR = 3600;
+      var doneFlag = false;
+      function frame(now) {
+        var t = Math.min(1, (now - start) / DUR);
+        var burn = t / 0.72; if (burn > 1) burn = 1;
+        card.style.clipPath = 'inset(0 0 ' + (burn * 100) + '% 0)';
+        var lineY = H * (1 - burn);
+        var converging = t > 0.68;
+        var spawn = converging ? 5 : 3;
+        for (var i = 0; i < spawn; i++) {
+          particles.push({
+            x: Math.random() * W, y: lineY + Math.random() * 6,
+            vx: (Math.random() - 0.5) * 0.3, vy: -(0.4 + Math.random() * 1.1),
+            life: 1, decay: 0.004 + Math.random() * 0.008,
+            size: 1 + Math.random() * 2.2, target: null
+          });
+        }
+        if (converging && dovePts.length) {
+          particles.forEach(function (p) {
+            if (!p.target && Math.random() < 0.06) {
+              var pt = dovePts[Math.floor(Math.random() * dovePts.length)];
+              p.target = { x: offX + pt.x * scaleX, y: offY + pt.y * scaleY };
+            }
+          });
+          dove.style.opacity = String(Math.min(0.35, (t - 0.68) * 1.1));
+        }
+        ctx.clearRect(0, 0, W, H);
+        var grad = ctx.createLinearGradient(0, lineY - 4, 0, lineY + 10);
+        grad.addColorStop(0, 'rgba(216,178,90,0)');
+        grad.addColorStop(0.5, 'rgba(230,160,80,0.55)');
+        grad.addColorStop(1, 'rgba(216,178,90,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, lineY - 4, W, 14);
+        particles = particles.filter(function (p) { return p.life > 0; });
+        particles.forEach(function (p) {
+          if (p.target) {
+            p.x += (p.target.x - p.x) * 0.07;
+            p.y += (p.target.y - p.y) * 0.07;
+            p.life -= p.decay * 0.4;
+          } else {
+            p.x += p.vx + Math.sin((now + p.y * 10) / 240) * 0.2;
+            p.y += p.vy;
+            p.life -= p.decay;
+          }
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * Math.max(0.2, p.life), 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(230, 190, 100,' + (0.75 * Math.max(0, p.life)).toFixed(3) + ')';
+          ctx.fill();
+        });
+        if (t < 1) requestAnimationFrame(frame);
+        else if (!doneFlag) { doneFlag = true; window.setTimeout(finish, 350); }
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  /* ---- Send a Dove ---- */
+
+  function openDove(selection) {
+    selection = selection || {};
+    var wrap = el('div');
+    wrap.append(el('p', 'eyebrow', 'Send a Dove'), el('h2', '', SIG.dove.title), el('p', '', SIG.dove.intro));
+    var doveMark = buildDoveSvg('dove-svg dove-mark');
+    wrap.appendChild(doveMark);
+    var item = selection.kind === 'book' ? findById(DATA.books, selection.id)
+      : selection.kind === 'track' ? findById(DATA.tracks, selection.id)
+      : selection.kind === 'chapter' ? findById(DATA.chapters, selection.id) : null;
+    if (item) wrap.appendChild(el('p', 'sheet-meta', 'Carrying: ' + (item.shortTitle || item.title)));
+
+    var chosen = SIG.dove.lines[0];
+    var list = el('div', 'dove-lines');
+    SIG.dove.lines.forEach(function (line, i) {
+      var b = el('button', 'dove-line-choice pressable' + (i === 0 ? ' is-chosen' : ''), '“' + line + '”');
+      b.type = 'button';
+      b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        chosen = line;
+        $$('.dove-line-choice', list).forEach(function (x) {
+          x.classList.remove('is-chosen');
+          x.setAttribute('aria-pressed', 'false');
+        });
+        b.classList.add('is-chosen');
+        b.setAttribute('aria-pressed', 'true');
+        refreshLinks();
+      });
+      list.appendChild(b);
+    });
+    wrap.appendChild(list);
+
+    var base = window.location.href.split('#')[0];
+    var waLink = el('a', 'btn btn-block', SIG.dove.whatsappLabel);
+    waLink.target = '_blank'; waLink.rel = 'noopener noreferrer';
+    var copyBtn = el('button', 'btn btn-block', SIG.dove.copyLabel);
+    copyBtn.type = 'button';
+    var shareBtn = null;
+    if (window.navigator && window.navigator.share) {
+      shareBtn = el('button', 'btn btn-primary btn-block', SIG.dove.shareLabel);
+      shareBtn.type = 'button';
+    }
+    function currentPayload() {
+      return buildDovePayload(DATA, {
+        line: chosen, kind: selection.kind || null, id: selection.id || null, base: base
+      });
+    }
+    function refreshLinks() {
+      var payload = currentPayload();
+      waLink.href = 'https://wa.me/?text=' + encodeURIComponent(payload.text + ' ' + payload.url);
+    }
+    if (shareBtn) {
+      shareBtn.addEventListener('click', function () {
+        var payload = currentPayload();
+        try {
+          window.navigator.share({ title: payload.title, text: payload.text, url: payload.url }).catch(function () {});
+        } catch (e) {}
+      });
+      wrap.appendChild(shareBtn);
+    }
+    copyBtn.addEventListener('click', function () {
+      var payload = currentPayload();
+      var text = payload.text + ' ' + payload.url;
+      var done = function () { copyBtn.textContent = SIG.dove.copiedLabel; };
+      if (window.navigator.clipboard && window.navigator.clipboard.writeText) {
+        window.navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+      } else { fallbackCopy(text); done(); }
+    });
+    wrap.append(copyBtn, waLink);
+    refreshLinks();
+    openSheet(wrap);
+  }
+  function fallbackCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    } catch (e) {}
+  }
+
   /* ---------------- Guide (answers carry actions — F19) ---------------- */
 
   function guideAnswer(question) {
@@ -1871,4 +2666,31 @@
     engine.restore(savedPlayback.i, savedPlayback.t || 0);
   }
   renderPlayerMirrors(engine.state());
+
+  /* Signature state: today counts as a return day for the Kintsugi
+   * Heart (rendered with Home above; the count only ever grows). */
+  noteVisitToday();
+  refreshSignatureUI();
+
+  /* Dove deep links: a dove someone sent lands on its item. */
+  (function applyDeepLink() {
+    var m = String(window.location.hash || '').match(/^#\/(book|song|chapter)\/([\w-]+)/);
+    if (!m) return;
+    var kind = m[1];
+    var id = m[2];
+    if (kind === 'book') {
+      var book = findById(DATA.books, id);
+      if (book) openBookDetail(book);
+    } else if (kind === 'chapter') {
+      var chapter = findById(DATA.chapters, id);
+      if (chapter) openChapterDetail(chapter);
+    } else if (kind === 'song') {
+      var idx = DATA.tracks.findIndex(function (t) { return t.id === id; });
+      if (idx >= 0) {
+        go('listen');
+        engine.select(idx, { autoplay: false });
+        openNowPlaying();
+      }
+    }
+  })();
 })();

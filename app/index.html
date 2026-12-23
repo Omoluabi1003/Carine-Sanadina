@@ -58,6 +58,7 @@
         <button class="np-btn np-btn-small" type="button" data-np-repeat aria-label="Repeat" aria-pressed="false">🔁</button>
       </div>
       <p class="nowplaying-upnext" data-np-upnext></p>
+      <button class="np-dove" type="button" data-np-dove>🕊 Send a Dove</button>
       <p class="nowplaying-credits" data-np-credits></p>
     </div>
   </div>
@@ -86,6 +87,15 @@
       <button class="detail-share" type="button" data-detail-share aria-label="Share">Share</button>
     </div>
     <div class="detail-body" data-detail-body></div>
+  </div>
+
+  <div class="screenlayer" data-screen hidden role="dialog" aria-modal="true">
+    <div class="detail-bar">
+      <button class="detail-back" type="button" data-screen-back aria-label="Back">‹ Back</button>
+      <span class="screenlayer-title" data-screen-title></span>
+      <span class="screenlayer-spacer" aria-hidden="true"></span>
+    </div>
+    <div class="detail-body" data-screen-body></div>
   </div>
 
   <div class="searchlayer" data-search hidden role="dialog" aria-modal="true" aria-label="Search">
