@@ -1249,3 +1249,58 @@ body.app-shell-on .video-card__button:focus-visible {
   color: #000000 !important;
   border-color: #e6c87a !important;
 }
+
+/* ============================================================
+   RESTYLE PASS ROUND 4 — headings never split words
+   (Paul, 2026-12-23: "Sanadi-na" and "mo-ment" circled on his
+   phone.) styles.css's final "Authoritative UI contract" layer
+   sets every heading to overflow-wrap:anywhere + hyphens:auto,
+   which breaks words mid-word at phone widths, and its display
+   sizes (11–13vw clamps) let the music heading overflow its
+   container. In the app, headings keep every word whole and
+   the display headings are sized with a vw clamp so the
+   longest word fits the line at ~390px.
+   ============================================================ */
+
+/* --- 6. HEADINGS: no hyphenation, no mid-word breaks, in
+   every app view. Words wrap whole or not at all; a heading
+   may never stick out of its container sideways. --- */
+body.app-shell-on .app-view :is(h1, h2, h3, h4, h5, h6) {
+  -webkit-hyphens: none !important;
+  hyphens: none !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  max-width: 100%;
+}
+
+/* --- 7. DISPLAY HEADINGS: one responsive treatment for the
+   big serif section headings across all five views (works,
+   videos, about, advocacy, premium, positioning, final CTA),
+   replacing the layered 11–13vw / 5–6vw clamps from
+   styles.css. At 390px this resolves to ~33px, so the
+   longest word of every heading fits its line whole. --- */
+body.app-shell-on .app-view .section-heading h2,
+body.app-shell-on .app-view .about-content h2,
+body.app-shell-on .app-view .final-cta h2 {
+  font-size: clamp(1.85rem, 8.5vw, 3.4rem) !important;
+  line-height: 1.08;
+}
+
+/* --- 8. MUSIC HEADING: "Music by Carine Sanadina"
+   (#music-heading, Listen view). Longest word "Sanadina".
+   At 390px the clamp resolves to ~33px: "Music by Carine"
+   and "Sanadina" each fit the ~366px container whole, and
+   her surname can never be split across lines. --- */
+body.app-shell-on .app-view .music-showcase .section-heading h2 {
+  font-size: clamp(1.85rem, 8.5vw, 3.1rem) !important;
+}
+
+/* --- 9. HEALING-JOURNEY HEADING: "A path for this moment"
+   (#healing-journey-heading, Story view). It sits inside the
+   padded .healing-journey-shell (~318px of content width at
+   390px), so it runs a step smaller: at 390px the clamp
+   resolves to ~31px and "A path for this" / "moment" wrap
+   as whole words. --- */
+body.app-shell-on .app-view .healing-journey .section-heading h2 {
+  font-size: clamp(1.8rem, 8vw, 3rem) !important;
+}
