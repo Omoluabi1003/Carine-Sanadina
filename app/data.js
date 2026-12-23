@@ -3,11 +3,14 @@
  * content (index.html sections, script.js CARINE_MUSIC_PLAYLIST and guide
  * knowledge base, content-platform.js catalog, content-reflections.js and
  * the English reflection strings in script.js). Nothing is invented:
- * no prices exist in the site data, so none appear here. */
+ * no prices exist in the site data, so none appear here.
+ * Media paths are LOCAL (audit Blocker B): audio and covers ship in the
+ * site's own dist (see scripts/build.js staticRootAssets) instead of
+ * streaming from raw.githubusercontent.com. */
 (function () {
   'use strict';
 
-  var RAW = 'https://raw.githubusercontent.com/Omoluabi1003/Carine-Sanadina/main/';
+  var RAW = '../';
 
   var data = {
     profile: {
@@ -21,8 +24,8 @@
       caption: 'Official portrait of Carine Sanadina — healing-centered stories with courage, faith, and restoration.',
       stats: [
         { value: '04', label: 'Books' },
-        { value: '10', label: 'Music' },
-        { value: '01', label: 'Advocacy' }
+        { value: '10', label: 'Songs' },
+        { value: '10', label: 'Chapters' }
       ],
       quote: 'Pain may shape the story, but it does not get to own the ending.',
       discoveryTitle: 'What do you need today?',
@@ -114,7 +117,7 @@
         genre: 'Soukous • Rumba • Makossa Gospel',
         cover: RAW + '4B4AE259-EC5A-46A2-BB9A-355667A3C23C.webp',
         audio: RAW + 'Womanifesto%20(1).mp3',
-        duration: null, mood: 'Restoration • Feminine Strength • Grace • Healing',
+        duration: 216.84, mood: 'Restoration • Feminine Strength • Grace • Healing',
         description: 'A soulful African gospel anthem celebrating feminine resilience, healing, grace, and victory through faith.',
         about: 'A soulful African gospel anthem celebrating feminine resilience, healing, grace, victory, identity, and restoration through faith.',
         credits: 'Written by Paul Iyogun (Omoluabi).\nProduced by Paul Iyogun (Omoluabi).\nMastered by Paul Iyogun (Omoluabi).\nPerformed by Carine Sanadina.\nPresented by Omoluabi Productions.'
@@ -124,7 +127,7 @@
         genre: 'Cinematic French',
         cover: RAW + '00243680-B36E-4587-8623-9AEFD1896D1A.webp',
         audio: RAW + 'Paranoi%CC%88a%20Perse%CC%81cutive.mp3',
-        duration: null, mood: 'Dark intuition • Protection • Street vigilance • Spiritual discernment',
+        duration: 181.28, mood: 'Dark intuition • Protection • Street vigilance • Spiritual discernment',
         description: 'A cinematic French track exploring intuition, protection, and survival-minded awareness, where vigilance becomes both warning and wisdom.',
         about: 'A cinematic French track exploring intuition, protection, and survival-minded awareness, where vigilance becomes both warning and wisdom.',
         credits: 'Performed by Carine Sanadina. Music and lyrics rights remain with their respective owners.'
@@ -134,7 +137,7 @@
         genre: 'Afropop',
         cover: RAW + 'D60D546C-83C3-401A-8C56-3B48FD5022E0.webp',
         audio: RAW + 'Reason.mp3',
-        duration: null, mood: 'Purpose • Hustle • Gratitude • Celebration',
+        duration: 201.32, mood: 'Purpose • Hustle • Gratitude • Celebration',
         description: 'A joyful Afropop celebration of purpose, hustle, and the reason behind every season of growth.',
         about: 'Reason captures Carine Sanadina’s vibrant message of purpose, movement, and gratitude. It blends everyday hustle with celebratory energy, reminding listeners that every step, every dance, and every season of growth carries meaning.',
         credits: 'Artist: Carine Sanadina\nProduced by Omoluabi Productions\nPresented by Omoluabi Productions'
@@ -144,7 +147,7 @@
         genre: 'Gospel Worship', language: 'Lingala',
         cover: RAW + 'Halleluyah%20Cover.webp',
         audio: RAW + 'Hallelujah.mp3',
-        duration: null, mood: 'Worship • Praise • Faith • Reverence • Spiritual Upliftment',
+        duration: 268.12, mood: 'Worship • Praise • Faith • Reverence • Spiritual Upliftment',
         description: 'A Lingala worship anthem celebrating God’s glory, majesty, and eternal praise through heartfelt adoration.',
         about: 'Halleluyah is a faith-filled Lingala worship song that exalts God through praise, gratitude, and reverence. Drawing inspiration from heavenly worship and the language of adoration, the song invites listeners into an atmosphere of spiritual reflection, joy, and devotion.',
         credits: 'Artist: Carine Sanadina\nLanguage: Lingala\nProduced by Omoluabi Productions\nPresented by Omoluabi Productions'
@@ -154,7 +157,7 @@
         genre: 'Gospel Worship',
         cover: '../Hosanna.jpg',
         audio: RAW + 'Hosanna.mp3',
-        duration: null, mood: 'Worship • Praise • Faith • Adoration',
+        duration: 246.76, mood: 'Worship • Praise • Faith • Adoration',
         description: 'A faith-filled song of praise and adoration.',
         about: 'Hosanna is a worship song inviting listeners into an atmosphere of praise, faith, and heartfelt adoration.',
         credits: 'Artist: Carine Sanadina\nPresented by Omoluabi Productions'
@@ -173,7 +176,7 @@
         id: 'work-on-me', title: 'Work On Me', artist: 'Carine Sanadina',
         cover: '../Work On Me.jpeg',
         audio: '../Work On Me.mp3',
-        duration: null, mood: '',
+        duration: 138.88, mood: '',
         description: 'A new track performed by Carine Sanadina.',
         about: 'Work On Me is performed by Carine Sanadina and produced by Omoluabi Productions.',
         credits: 'Performed by Carine Sanadina\nProduced by Omoluabi Productions'
@@ -191,10 +194,10 @@
       heading: 'Videos',
       subtitle: 'Watch Carine Sanadina’s music, reflections, and creative work without leaving the experience.',
       items: [
-        { id: 'youtube-rmce92iuu3m', title: 'Carine Sanadina — Featured Video I', youtubeVideoId: 'RMce92iUU3M', thumbnail: 'https://img.youtube.com/vi/RMce92iUU3M/hqdefault.jpg', description: 'Watch this featured Carine Sanadina video in the website’s private, uninterrupted media experience.' },
-        { id: 'youtube-afnhmh4wuks', title: 'Carine Sanadina — Featured Video II', youtubeVideoId: 'aFnhMh4wUks', thumbnail: 'https://img.youtube.com/vi/aFnhMh4wUks/hqdefault.jpg', description: 'Discover another moment from Carine’s music, reflections, and healing-centered creative work.' },
-        { id: 'youtube-qlwoxh2u5sk', title: 'Carine Sanadina — Featured Video III', youtubeVideoId: 'qLWoxh2u5sk', thumbnail: 'https://img.youtube.com/vi/qLWoxh2u5sk/hqdefault.jpg', description: 'Experience Carine’s creative voice in an in-app video presentation designed to keep you present.' },
-        { id: 'youtube-qah9qzngjny', title: 'Carine Sanadina — Featured Video IV', youtubeVideoId: 'qAh9qzNGjNY', thumbnail: 'https://img.youtube.com/vi/qAh9qzNGjNY/hqdefault.jpg', description: 'Continue with Carine’s official YouTube collection without leaving the website experience.' }
+        { id: 'youtube-rmce92iuu3m', title: 'Halleluyah by Carine Sanadina', youtubeVideoId: 'RMce92iUU3M', thumbnail: 'https://img.youtube.com/vi/RMce92iUU3M/hqdefault.jpg', description: 'Watch this featured Carine Sanadina video in the website’s private, uninterrupted media experience.' },
+        { id: 'youtube-afnhmh4wuks', title: 'Womanifesto', youtubeVideoId: 'aFnhMh4wUks', thumbnail: 'https://img.youtube.com/vi/aFnhMh4wUks/hqdefault.jpg', description: 'Discover another moment from Carine’s music, reflections, and healing-centered creative work.' },
+        { id: 'youtube-qlwoxh2u5sk', title: 'Gentillesse', youtubeVideoId: 'qLWoxh2u5sk', thumbnail: 'https://img.youtube.com/vi/qLWoxh2u5sk/hqdefault.jpg', description: 'Experience Carine’s creative voice in an in-app video presentation designed to keep you present.' },
+        { id: 'youtube-qah9qzngjny', title: 'Survivante de la violence conjugale, je sensible sur ce fleau', youtubeVideoId: 'qAh9qzNGjNY', thumbnail: 'https://img.youtube.com/vi/qAh9qzNGjNY/hqdefault.jpg', description: 'Continue with Carine’s official YouTube collection without leaving the website experience.' }
       ]
     },
 
@@ -206,9 +209,9 @@
         readTime: '2 min',
         cover: '../0F2574B3-8BD8-42CF-B229-3CA96FA94214.webp',
         paragraphs: [
-          'Carine Sanadina is a Congolese-born, Jacksonville-based healthcare professional, author, artist, and survivor advocate whose work transforms lived pain into healing-centered literature and inspiration.',
+          'Carine Sanadina is a healthcare professional, author, artist, and survivor advocate whose work transforms lived pain into healing-centered literature and inspiration.',
           'Her work explores domestic violence survival, toxic relationships, emotional wounds, faith, resilience, motherhood, immigrant experience, and the journey from brokenness to restoration.',
-          'Key facts: Carine Sanadina serves from Jacksonville, Florida as a healthcare professional, author, artist, survivor advocate, and emotional wellness voice for domestic violence awareness, faith and restoration.'
+          'Key facts: Carine Sanadina is a healthcare professional, author, artist, survivor advocate, and emotional wellness voice for domestic violence awareness, faith and restoration.'
         ]
       },
       {
@@ -329,6 +332,14 @@
       heading: 'Invite the voice. Share the story. Build a healing-centered moment.',
       body: 'Choose the gentlest path for your invitation—speaking, advocacy collaboration, media conversation, music partnership, or a book-centered gathering shaped by resilience, faith, and restoration.',
       disclaimer: 'This website does not establish agency, management, publishing, partnership, employment, or legal representation. Collaboration or booking discussions require separate written agreement.',
+      endpoint: '/api/invite',
+      sendLabel: 'Send invitation',
+      sendingLabel: 'Sending…',
+      sentLabel: 'Your invitation was sent',
+      sentBody: 'Thank you. Your invitation details were delivered for Carine’s team to review. Every booking is confirmed by a separate written agreement.',
+      sendError: 'Your invitation could not be sent just now. Your details are still here — try again, or send them with your email app instead.',
+      mailtoLabel: 'Send with your email app',
+      mailtoSubject: 'Invitation for Carine Sanadina',
       types: [
         { id: 'survivor-advocacy', title: 'Survivor advocacy', body: 'Story-informed support that honors courage, safety, dignity, and the long journey from survival toward restored identity.' },
         { id: 'domestic-violence-awareness', title: 'Domestic violence awareness', body: 'Conversations that help communities recognize hidden abuse, emotional manipulation, warning signs, and pathways toward help.' },
@@ -382,7 +393,7 @@
         'Show me her music.'
       ],
       answers: {
-        biography: 'Carine Sanadina is a Congolese-born, Jacksonville-based healthcare professional, author, artist, survivor advocate, and emotional wellness voice. Her work transforms lived pain into healing-centered literature, music, and inspiration rooted in faith, resilience, motherhood, immigrant experience, survival, and restoration.',
+        biography: 'Carine Sanadina is a healthcare professional, author, artist, survivor advocate, and emotional wellness voice. Her work transforms lived pain into healing-centered literature, music, and inspiration rooted in faith, resilience, motherhood, immigrant experience, survival, and restoration.',
         bookPain: 'Start with The Pain Nobody Saw: A Hidden Story of Abuse and Survival for Carine’s hidden-abuse, survival, and healing-centered testimony.',
         bookToxic: 'For toxic relationships, start with If It’s Red, It’s Toxic. It centers red flags, emotional clarity, self-worth, and protecting your peace.',
         bookSunshine: 'For faith, hope, and restoration, start with The Road to Sunshine: A Journey of Struggles, Faith and Hope.',
@@ -418,6 +429,7 @@
       src: '../carine-splash.mp4',
       poster: '../carine-splash-poster.jpg',
       sessionKey: 'carine-sanadina-film-splash-seen',
+      dayKey: 'carine-app-splash-day',
       hardStopMs: 9000
     },
 
