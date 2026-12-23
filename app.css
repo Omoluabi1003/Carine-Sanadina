@@ -647,3 +647,441 @@ body.app-shell-on .app-view .hero-proof strong {
 body.app-shell-on .app-view .hero-proof small {
   color: #b8ad97 !important;
 }
+
+/* ============================================================
+   RESTYLE PASS ROUND 2 (PR #232 fix) — the misses from the live
+   visual pass, each traced to its real selector in styles.css:
+   elements that live OUTSIDE .app-view (install toast, guide
+   launcher), the Editorial 2.1 "exhibition" book grid, the
+   console's own navy surfaces, and the deliberately-light
+   editorial cards (.about-content/.credentials/.ai-facts) that
+   round 1 never named. Still scoped to body.app-shell-on.
+   ============================================================ */
+
+/* --- 1. Install prompt: black panel, gold border, gold buttons.
+   (.install-toast / .install-instructions-panel__card in
+   styles.css carry navy gradients; the toast's Install button
+   is filled #1d4ed8 blue by the sapphire layer.) --- */
+body.app-shell-on .install-toast {
+  background: #000000 !important;
+  background-image: none !important;
+  border: 1px solid var(--app-gold) !important;
+  color: #f5ead2 !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+body.app-shell-on .install-toast p {
+  color: #e9e1cf !important;
+}
+
+body.app-shell-on .install-toast .install-toast__button {
+  background: linear-gradient(180deg, #e6c87a, #d4af37) !important;
+  color: #000000 !important;
+  border: 1px solid #d4af37 !important;
+  box-shadow: none !important;
+}
+
+body.app-shell-on .install-toast .install-toast__later {
+  background: transparent !important;
+  color: #e6c87a !important;
+  border: 1px solid rgba(212, 175, 55, 0.55) !important;
+  box-shadow: none !important;
+}
+
+body.app-shell-on .install-instructions-panel__card {
+  background: #000000 !important;
+  background-image: none !important;
+  border: 1px solid var(--app-gold) !important;
+  color: #f5ead2 !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+body.app-shell-on .install-instructions-panel h2 {
+  color: #e8cd85 !important;
+}
+
+body.app-shell-on .install-instructions-panel p {
+  color: #e9e1cf !important;
+}
+
+body.app-shell-on .install-instructions-panel__close {
+  background: transparent !important;
+  color: #e6c87a !important;
+  border-color: rgba(212, 175, 55, 0.55) !important;
+}
+
+/* --- 2. Guide launcher: gold on black, parked above the dock
+   plus mini-player so it can never cover dock labels.
+   (.guide-launcher in styles.css is a blue gradient fixed at
+   --guide-launcher-bottom = safe-area + 24px, i.e. on the dock.) --- */
+body.app-shell-on .guide-widget {
+  bottom: calc(var(--app-dock-height) + var(--app-mini-height) + 14px + env(safe-area-inset-bottom, 0px));
+  z-index: 905;
+}
+
+body.app-shell-on .guide-launcher {
+  background: #000000 !important;
+  background-image: none !important;
+  color: var(--app-gold-soft) !important;
+  border: 1px solid var(--app-gold) !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55) !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  min-height: 42px;
+  padding: 0 14px;
+  font-size: 0.82rem;
+}
+
+body.app-shell-on .guide-launcher__spark {
+  color: var(--app-gold) !important;
+}
+
+body.app-shell-on .guide-panel {
+  background: #050505 !important;
+  background-image: none !important;
+  border-color: rgba(212, 175, 55, 0.45) !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* --- 3. Dock and mini-player: solid black, no translucency
+   or blur, so scrolled content is never dimmed beneath them. --- */
+body.app-shell-on .app-dock {
+  background: #000000 !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+body.app-shell-on .app-miniplayer {
+  background: #000000 !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* --- 4. Hero portrait caption: warm off-white, lifted above
+   the hero-copy gradient that was painting over it. --- */
+body.app-shell-on .app-view .portrait-caption {
+  color: #f0e7d3 !important;
+  position: relative;
+  z-index: 3;
+  opacity: 1 !important;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9);
+}
+
+/* --- 5. Books: the Editorial 2.1 exhibition grid
+   (.works .book-grid = repeat(12,1fr), cards span 6 with an
+   internal 2-column grid; at <=520px the middle cards kept a
+   .8fr/1fr split = narrow strips, and .book-body::before's
+   "0"+counter(volume) numeral clipped to "00") becomes one
+   full-width stacked column in the app. --- */
+body.app-shell-on .app-view .works .book-grid {
+  display: flex !important;
+  flex-direction: column;
+  gap: 22px;
+  border-top: none;
+}
+
+body.app-shell-on .app-view .works .book-card,
+body.app-shell-on .app-view .works .book-card:first-child,
+body.app-shell-on .app-view .works .book-card:last-child {
+  display: flex !important;
+  flex-direction: column;
+  grid-column: auto !important;
+  grid-template-columns: none !important;
+  width: 100%;
+  padding: 18px !important;
+  background: #0d0b08 !important;
+  background-image: none !important;
+  border: 1px solid rgba(212, 175, 55, 0.28) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45) !important;
+  overflow: hidden;
+  transform: none !important;
+}
+
+body.app-shell-on .app-view .works .book-card .book-cover {
+  margin: 0 0 16px !important;
+  padding: 18px;
+  aspect-ratio: auto !important;
+  min-height: 0 !important;
+  background: #14100a !important;
+  background-image: none !important;
+  border: 1px solid rgba(212, 175, 55, 0.22) !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+}
+
+body.app-shell-on .app-view .works .book-card .book-cover img.official-book-cover {
+  width: min(100%, 300px) !important;
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  aspect-ratio: auto;
+  object-fit: contain;
+  transform: none !important;
+  margin-inline: auto;
+}
+
+body.app-shell-on .app-view .works .book-card .book-body {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+}
+
+body.app-shell-on .app-view .works .book-card .book-body::before {
+  content: "Book 0" counter(volume);
+  color: var(--app-gold) !important;
+  overflow: visible;
+}
+
+body.app-shell-on .app-view .works .book-card .book-body h3 {
+  font-size: clamp(1.6rem, 6vw, 2.2rem) !important;
+  color: #f5ead2 !important;
+  white-space: normal;
+}
+
+body.app-shell-on .app-view .works .book-card:first-child .book-body h3 {
+  font-size: clamp(1.9rem, 7vw, 2.6rem) !important;
+}
+
+body.app-shell-on .app-view .works .book-card .book-button {
+  display: flex !important;
+  width: 100% !important;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+/* --- 6. Listen: the console's own navy surfaces go black.
+   (.luxury-audio-console, .direct-drive-deck and
+   .expanded-vinyl-wrap in styles.css carry blue gradients
+   that sit behind/around the turntable.) --- */
+body.app-shell-on .app-view .luxury-audio-console,
+body.app-shell-on .app-view .inline-player-card .luxury-audio-console {
+  background: #050505 !important;
+  background-image: none !important;
+  border-color: rgba(212, 175, 55, 0.3) !important;
+}
+
+body.app-shell-on .app-view .luxury-audio-console::before,
+body.app-shell-on .app-view .inline-player-card .luxury-audio-console::before {
+  background: none !important;
+  background-image: none !important;
+}
+
+body.app-shell-on .app-view .direct-drive-deck {
+  background: #0a0906 !important;
+  background-image: none !important;
+  border-color: rgba(212, 175, 55, 0.25) !important;
+}
+
+body.app-shell-on .app-view .expanded-vinyl-wrap {
+  background: #0d0b08 !important;
+  background-image: none !important;
+}
+
+body.app-shell-on .app-view .music-ambient {
+  display: none !important;
+}
+
+body.app-shell-on .app-view .audio-visualizer-panel {
+  background: #0a0906 !important;
+  background-image: none !important;
+  border-color: rgba(212, 175, 55, 0.25) !important;
+}
+
+/* --- 7. "Open OneScreen" (.onescreen-enter, filled #142a46
+   in styles.css) takes the gold primary treatment; the mode
+   and library tab pressed states lose their steel blue. --- */
+body.app-shell-on .app-view .onescreen-enter {
+  background: linear-gradient(180deg, #e6c87a, #d4af37) !important;
+  color: #000000 !important;
+  border: 1px solid #d4af37 !important;
+  font-weight: 700;
+}
+
+body.app-shell-on .app-view .onescreen-modes button[aria-pressed="true"],
+body.app-shell-on .app-view .console-library-tabs button[aria-pressed="true"] {
+  background: rgba(212, 175, 55, 0.16) !important;
+  color: #f0d49c !important;
+  border-color: var(--app-gold) !important;
+}
+
+/* --- 8. Playback controls: gold on black.
+   (.console-icon-control / .console-playlist-toggle in
+   styles.css are navy-gradient circles; .is-active is steel
+   blue; legacy .control-chip active/repeat states are blue.) --- */
+body.app-shell-on .app-view .console-icon-control,
+body.app-shell-on .app-view .console-playlist-toggle {
+  background: #0d0b08 !important;
+  background-image: none !important;
+  border: 1px solid rgba(212, 175, 55, 0.55) !important;
+  color: #e6c87a !important;
+  box-shadow: none !important;
+}
+
+body.app-shell-on .app-view .console-icon-control:hover,
+body.app-shell-on .app-view .console-icon-control:focus-visible,
+body.app-shell-on .app-view .console-playlist-toggle:hover,
+body.app-shell-on .app-view .console-playlist-toggle:focus-visible {
+  border-color: var(--app-gold) !important;
+  color: #f5ead2 !important;
+}
+
+body.app-shell-on .app-view .console-icon-control.is-active {
+  background: rgba(212, 175, 55, 0.18) !important;
+  background-image: none !important;
+  border-color: var(--app-gold) !important;
+  color: #ffe9b0 !important;
+}
+
+body.app-shell-on .control-chip.is-active,
+body.app-shell-on .control-chip[data-repeat-mode="one"],
+body.app-shell-on .control-chip.is-repeat-one {
+  background: linear-gradient(180deg, #e6c87a, #d4af37) !important;
+  color: #000000 !important;
+  border-color: var(--app-gold) !important;
+  box-shadow: none !important;
+}
+
+body.app-shell-on .playlist-track.is-active {
+  background: rgba(212, 175, 55, 0.1) !important;
+  border-color: rgba(212, 175, 55, 0.5) !important;
+}
+
+body.app-shell-on .playlist-track.is-active::before {
+  background: linear-gradient(#e6c87a, #d4af37) !important;
+  box-shadow: 0 0 18px rgba(212, 175, 55, 0.5) !important;
+}
+
+/* --- 9. Videos: the bright-blue decorative glow
+   (.videos-glow, radial rgba(75,143,235) at 82% 76%) is
+   removed; thumbnail wells lose their blue radial. --- */
+body.app-shell-on .app-view .videos-glow {
+  display: none !important;
+}
+
+body.app-shell-on .app-view .video-card__thumbnail {
+  background: #0d0b08 !important;
+  background-image: none !important;
+}
+
+body.app-shell-on .app-view .videos-showcase .eyebrow {
+  color: var(--app-gold) !important;
+}
+
+/* --- 10. Console status and footer lines raised to readable
+   warm tones. (.console-playback-status "STANDBY" was
+   rgba(214,230,255,.72) with a blue dot; .visualizer-helper
+   was #b7c7db on black.) --- */
+body.app-shell-on .app-view .console-playback-status {
+  color: #e9e1cf !important;
+}
+
+body.app-shell-on .app-view .console-playback-status::before {
+  background: var(--app-gold) !important;
+  box-shadow: 0 0 10px rgba(212, 175, 55, 0.8) !important;
+}
+
+body.app-shell-on .app-view .console-playback-status[data-state="playing"] {
+  color: #e8cd85 !important;
+}
+
+body.app-shell-on .app-view .console-artist {
+  color: #d9cfb8 !important;
+}
+
+body.app-shell-on .app-view .console-synopsis {
+  color: #c9bda3 !important;
+}
+
+body.app-shell-on .app-view .visualizer-helper,
+body.app-shell-on .app-view .visualizer-fallback {
+  color: #cfc4ab !important;
+}
+
+body.app-shell-on .app-view .audio-visualizer-header h3 {
+  color: #e8cd85 !important;
+}
+
+body.app-shell-on .app-view .discreet-notice {
+  color: #c9bda3 !important;
+}
+
+body.app-shell-on .site-footer p,
+body.app-shell-on .site-footer small,
+body.app-shell-on .site-footer li {
+  color: #cfc4ab !important;
+}
+
+/* --- 11. Story: the deliberately-light editorial cards from
+   the "Authoritative UI contract" layer (.about-content,
+   .credentials, .ai-facts — white gradient surfaces that
+   round 1 never named) go dark like everything else. --- */
+body.app-shell-on .app-view .about-content,
+body.app-shell-on .app-view .credentials,
+body.app-shell-on .app-view .ai-facts {
+  background: #0d0b08 !important;
+  background-image: none !important;
+  border: 1px solid rgba(212, 175, 55, 0.28) !important;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45) !important;
+  color: #ece4d3 !important;
+}
+
+body.app-shell-on .app-view .about-content {
+  padding: clamp(20px, 5vw, 34px);
+  border-radius: 18px;
+}
+
+body.app-shell-on .app-view .about-content .credentials__description {
+  color: #e9e1cf !important;
+}
+
+/* --- 12. Featured reflection: the pale-blue pill
+   (.reflection-tag, #bfdbfe -> #60a5fa gradient) goes gold,
+   and the .reflections-scoped dark-ink text rules are lifted. --- */
+body.app-shell-on .app-view .reflection-tag {
+  background: linear-gradient(180deg, #e6c87a, #d4af37) !important;
+  color: #000000 !important;
+}
+
+body.app-shell-on .app-view .reflection-featured-label {
+  color: var(--app-gold) !important;
+}
+
+body.app-shell-on .app-view .reflections .reflection-card blockquote {
+  color: #f5ead2 !important;
+  border-left-color: var(--app-gold) !important;
+}
+
+body.app-shell-on .app-view .reflections .reflection-prompt {
+  color: #e9e1cf !important;
+  background: rgba(212, 175, 55, 0.07) !important;
+}
+
+body.app-shell-on .app-view .reflections .reflection-card__meta,
+body.app-shell-on .app-view .reflections .reflection-card__meta time {
+  color: #b8ad97 !important;
+}
+
+/* --- 13. Invite: the pale gold-cream decorative circle
+   (.advocacy-speaking__glow) is removed so no heading or
+   body text is washed out; the cream CTA panel
+   (.advocacy-speaking__cta, rgba(255,248,238,.96)) goes dark. --- */
+body.app-shell-on .app-view .advocacy-speaking__glow {
+  display: none !important;
+}
+
+body.app-shell-on .app-view .advocacy-speaking__cta {
+  background: #0d0b08 !important;
+  background-image: none !important;
+  border: 1px solid rgba(212, 175, 55, 0.28) !important;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45) !important;
+  color: #ece4d3 !important;
+}
+
+body.app-shell-on .app-view .advocacy-speaking__cta p {
+  color: #e9e1cf !important;
+}
