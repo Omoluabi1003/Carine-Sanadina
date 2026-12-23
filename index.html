@@ -53,6 +53,7 @@
       window.__carineSplashBootAt = performance.now();
     </script>
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="splash.css" />
 
     <script type="application/ld+json">
       {
@@ -231,6 +232,17 @@
   </head>
   <body>
     <div class="cinematic-splash" data-cinematic-splash role="status" aria-live="polite" aria-label="Carine Sanadina app is opening" data-i18n-aria-label="splash.ariaLabel">
+      <div class="splash-film-layer" data-splash-film-layer hidden>
+        <video
+          class="splash-film"
+          data-splash-film
+          src="carine-splash.mp4"
+          poster="carine-splash-poster.jpg"
+          playsinline
+          preload="auto"
+          aria-label="Carine Sanadina opening film"
+        ></video>
+      </div>
       <div class="splash-ambient splash-ambient-one" aria-hidden="true"></div>
       <div class="splash-ambient splash-ambient-two" aria-hidden="true"></div>
       <div class="splash-card">
@@ -1167,6 +1179,7 @@
     <script src="content-reflections.js" defer></script>
     <script src="assets/first-touch/hand-cinematic.js" defer></script>
     <script src="script.js" defer></script>
+    <script src="splash.js" defer></script>
     <script>window.CARINE_NEWSLETTER_ENDPOINT = '/api/subscribe';</script>
     <script src="content-platform.js" defer></script>
   </body>
