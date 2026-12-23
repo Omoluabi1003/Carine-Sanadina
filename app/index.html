@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Carine Sanadina</title>
+<meta name="description" content="Books, music, reflections, and restoration-centered resources from Carine Sanadina.">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../CS logo.png">
+<link rel="stylesheet" href="client.css">
+</head>
+<body>
+<div class="film-splash" data-splash role="status" aria-label="Carine Sanadina opening film">
+  <video class="film-splash-video" data-splash-video src="../carine-splash.mp4" poster="../carine-splash-poster.jpg" playsinline preload="auto" aria-label="Carine Sanadina opening film"></video>
+</div>
+
+<div class="app" data-app-root>
+  <header class="topbar">
+    <img class="topbar-mark" data-profile-mark alt="" width="34" height="34">
+    <span class="topbar-name">CARINE SANADINA</span>
+    <button class="topbar-btn" type="button" data-guide-open aria-label="Ask Carine's Guide">✦ Guide</button>
+    <button class="topbar-btn" type="button" data-language-open aria-label="Choose language">EN</button>
+    <button class="topbar-btn topbar-install" type="button" data-install-open hidden>Install</button>
+  </header>
+
+  <main class="views" data-views>
+    <section class="view" data-view="home" aria-label="Home"></section>
+    <section class="view" data-view="books" aria-label="Books" hidden></section>
+    <section class="view" data-view="listen" aria-label="Listen" hidden></section>
+    <section class="view" data-view="story" aria-label="Story" hidden></section>
+    <section class="view" data-view="invite" aria-label="Invite" hidden></section>
+  </main>
+
+  <div class="nowplaying" data-nowplaying hidden role="dialog" aria-modal="true" aria-label="Now playing">
+    <div class="nowplaying-card" data-nowplaying-card>
+      <div class="nowplaying-grab" data-nowplaying-grab><span class="sheet-handle"></span></div>
+      <button class="nowplaying-close" type="button" data-nowplaying-close aria-label="Close now playing">⌄</button>
+      <img class="nowplaying-art" data-np-art alt="">
+      <h2 class="nowplaying-title" data-np-title></h2>
+      <p class="nowplaying-artist" data-np-artist></p>
+      <p class="nowplaying-about" data-np-about></p>
+      <div class="nowplaying-progress">
+        <span data-np-current>0:00</span>
+        <input type="range" min="0" max="100" step="0.1" value="0" data-np-seek aria-label="Current track progress">
+        <span data-np-duration>0:00</span>
+      </div>
+      <div class="nowplaying-controls">
+        <button class="np-btn" type="button" data-np-prev aria-label="Previous track">⏮</button>
+        <button class="np-btn np-btn-main" type="button" data-np-toggle aria-label="Play">▶</button>
+        <button class="np-btn" type="button" data-np-next aria-label="Next track">⏭</button>
+      </div>
+      <p class="nowplaying-credits" data-np-credits></p>
+    </div>
+  </div>
+
+  <div class="miniplayer" data-miniplayer hidden>
+    <img class="miniplayer-art" data-mini-art alt="">
+    <button class="miniplayer-main" type="button" data-mini-expand aria-label="Open now playing">
+      <span class="miniplayer-title" data-mini-title></span>
+      <span class="miniplayer-sub" data-mini-sub></span>
+    </button>
+    <button class="miniplayer-toggle" type="button" data-mini-toggle aria-label="Play">▶</button>
+  </div>
+
+  <nav class="dock" data-dock aria-label="Carine Sanadina app">
+    <span class="dock-indicator" data-dock-indicator aria-hidden="true"></span>
+    <button class="dock-tab is-active" type="button" data-tab="home" aria-current="page"><span class="dock-ico">⌂</span><span>Home</span></button>
+    <button class="dock-tab" type="button" data-tab="books"><span class="dock-ico">▤</span><span>Books</span></button>
+    <button class="dock-tab" type="button" data-tab="listen"><span class="dock-ico">♪</span><span>Listen</span></button>
+    <button class="dock-tab" type="button" data-tab="story"><span class="dock-ico">♥</span><span>Story</span></button>
+    <button class="dock-tab" type="button" data-tab="invite"><span class="dock-ico">✉</span><span>Invite</span></button>
+  </nav>
+
+  <div class="sheet-root" data-sheet-root hidden>
+    <div class="sheet-backdrop" data-sheet-backdrop></div>
+    <div class="sheet" data-sheet role="dialog" aria-modal="true">
+      <div class="sheet-grab" data-sheet-grab><span class="sheet-handle"></span></div>
+      <button class="sheet-close" type="button" data-sheet-close aria-label="Close">×</button>
+      <button class="sheet-expand" type="button" data-sheet-expand aria-label="Expand">⤢</button>
+      <div class="sheet-body" data-sheet-body></div>
+    </div>
+  </div>
+</div>
+
+<audio data-audio preload="metadata"></audio>
+<script src="data.js" defer></script>
+<script src="client.js" defer></script>
+</body>
+</html>

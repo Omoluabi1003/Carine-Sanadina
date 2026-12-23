@@ -42,6 +42,27 @@ for (const file of ['index.html', 'offline.html']) {
   writeFileSync(join(dist, file), replaceAppShellAssetReferences(contents, assetMap));
 }
 
+/* Ground-up app client (app/): the app is the site's front door.
+ * Its assets are hashed like the shell assets and its entry document is
+ * emitted as dist/index.html, replacing the classic website at the root.
+ * The classic website document is still emitted, as dist/classic.html, so
+ * nothing is lost; it simply stops being what visitors land on. */
+const appClientAssets = ['client.css', 'data.js', 'client.js'];
+const appAssetMap = {};
+
+for (const file of appClientAssets) {
+  const contents = readFileSync(join(root, 'app', file));
+  const outputName = hashedAssetName(file, contents);
+  appAssetMap[file] = outputName;
+  writeFileSync(join(dist, outputName), contents);
+}
+
+const appIndexContents = readFileSync(join(root, 'app', 'index.html'), 'utf8');
+writeFileSync(join(dist, 'index.html'), replaceAppShellAssetReferences(appIndexContents, appAssetMap));
+
+const classicContents = readFileSync(join(root, 'index.html'), 'utf8');
+writeFileSync(join(dist, 'classic.html'), replaceAppShellAssetReferences(classicContents, assetMap));
+
 for (const file of ['manifest.json', 'sw.js']) {
   const contents = readFileSync(join(root, file), 'utf8');
   writeFileSync(join(dist, file), replaceAppShellAssetReferences(contents, assetMap));
