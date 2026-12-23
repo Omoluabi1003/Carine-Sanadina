@@ -65,6 +65,25 @@ writeFileSync(join(dist, 'classic.html'), replaceAppShellAssetReferences(classic
 
 for (const file of ['manifest.json', 'sw.js']) {
   const contents = readFileSync(join(root, file), 'utf8');
+  if (file === 'sw.js') {
+    /* F17: the service worker precaches the ground-up app's hashed assets
+     * alongside the classic shell's, and its cache version is derived from
+     * the app build hash so every app deploy busts the cache exactly once. */
+    let swContents = replaceAppShellAssetReferences(contents, assetMap);
+    swContents = replaceAppShellAssetReferences(swContents, appAssetMap);
+    const appHashMatch = appAssetMap['client.js'].match(/\.([a-f0-9]{12})\./);
+    const appHash = appHashMatch ? appHashMatch[1] : 'dev';
+    swContents = swContents.replace(
+      /const APP_VERSION = '[^']*';/,
+      `const APP_VERSION = 'carine-app-${appHash}';`
+    );
+    swContents = swContents.replace(
+      "'./manifest.json',",
+      `'./manifest.json',\n  './${appAssetMap['client.css']}',\n  './${appAssetMap['data.js']}',\n  './${appAssetMap['client.js']}',`
+    );
+    writeFileSync(join(dist, file), swContents);
+    continue;
+  }
   writeFileSync(join(dist, file), replaceAppShellAssetReferences(contents, assetMap));
 }
 
@@ -102,7 +121,25 @@ const staticRootAssets = [
   'Work On Me.jpeg',
   'Work On Me.mp3',
   'carine-splash.mp4',
-  'carine-splash-poster.jpg'
+  'carine-splash-poster.jpg',
+  /* Blocker B: the app streams nothing from raw.githubusercontent.com —
+   * every track MP3 and cover ships in dist. The ten MP3s total
+   * 50,832,451 bytes (~48.5 MiB) of added static weight; each file is
+   * ~3–6 MB, cached by the service worker's media rules after first play. */
+  'Consolation.mp3',
+  'La Gentillesse.mp3',
+  'Wonderful.mp3',
+  'Womanifesto (1).mp3',
+  'Paranoi\u0308a Perse\u0301cutive.mp3',
+  'Reason.mp3',
+  'Hallelujah.mp3',
+  'Hosanna.mp3',
+  'Matondo.mp3',
+  '049325d2-9ac2-4808-ab0f-289f958847c8.jpeg',
+  'd8dc62f7-2580-4ea4-849c-3ed6fbd94641.jpeg',
+  '5c02f64d-5d18-4456-b8bf-3102a751bc86.jpeg',
+  'f1b44262-8401-4cb3-a995-08788a969a55.jpeg',
+  '0F2574B3-8BD8-42CF-B229-3CA96FA94214.png'
 ];
 
 for (const file of staticRootAssets) {

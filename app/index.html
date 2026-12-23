@@ -12,15 +12,15 @@
 </head>
 <body>
 <div class="film-splash" data-splash role="status" aria-label="Carine Sanadina opening film">
-  <video class="film-splash-video" data-splash-video src="../carine-splash.mp4" poster="../carine-splash-poster.jpg" playsinline preload="auto" aria-label="Carine Sanadina opening film"></video>
+  <video class="film-splash-video" data-splash-video src="../carine-splash.mp4" poster="../carine-splash-poster.jpg" playsinline preload="metadata" aria-label="Carine Sanadina opening film"></video>
 </div>
 
 <div class="app" data-app-root>
   <header class="topbar">
     <img class="topbar-mark" data-profile-mark alt="" width="34" height="34">
     <span class="topbar-name">CARINE SANADINA</span>
-    <button class="topbar-btn" type="button" data-guide-open aria-label="Ask Carine's Guide">✦ Guide</button>
-    <button class="topbar-btn" type="button" data-language-open aria-label="Choose language">EN</button>
+    <button class="topbar-btn" type="button" data-search-open aria-label="Search books, songs and story">⌕</button>
+    <button class="topbar-btn" type="button" data-guide-open aria-label="Ask Carine's Guide">✦<span class="topbar-btn-label"> Guide</span></button>
     <button class="topbar-btn topbar-install" type="button" data-install-open hidden>Install</button>
   </header>
 
@@ -45,11 +45,19 @@
         <input type="range" min="0" max="100" step="0.1" value="0" data-np-seek aria-label="Current track progress">
         <span data-np-duration>0:00</span>
       </div>
+      <div class="nowplaying-error" data-np-error hidden>
+        <span data-np-error-text>Couldn’t load this track.</span>
+        <button class="np-retry" type="button" data-np-retry>Retry</button>
+        <button class="np-retry" type="button" data-np-skip>Skip to next</button>
+      </div>
       <div class="nowplaying-controls">
+        <button class="np-btn np-btn-small" type="button" data-np-shuffle aria-label="Shuffle" aria-pressed="false">🔀</button>
         <button class="np-btn" type="button" data-np-prev aria-label="Previous track">⏮</button>
         <button class="np-btn np-btn-main" type="button" data-np-toggle aria-label="Play">▶</button>
         <button class="np-btn" type="button" data-np-next aria-label="Next track">⏭</button>
+        <button class="np-btn np-btn-small" type="button" data-np-repeat aria-label="Repeat" aria-pressed="false">🔁</button>
       </div>
+      <p class="nowplaying-upnext" data-np-upnext></p>
       <p class="nowplaying-credits" data-np-credits></p>
     </div>
   </div>
@@ -71,6 +79,22 @@
     <button class="dock-tab" type="button" data-tab="story"><span class="dock-ico">♥</span><span>Story</span></button>
     <button class="dock-tab" type="button" data-tab="invite"><span class="dock-ico">✉</span><span>Invite</span></button>
   </nav>
+
+  <div class="detail" data-detail hidden role="dialog" aria-modal="true">
+    <div class="detail-bar">
+      <button class="detail-back" type="button" data-detail-back aria-label="Back">‹ Back</button>
+      <button class="detail-share" type="button" data-detail-share aria-label="Share">Share</button>
+    </div>
+    <div class="detail-body" data-detail-body></div>
+  </div>
+
+  <div class="searchlayer" data-search hidden role="dialog" aria-modal="true" aria-label="Search">
+    <div class="search-bar">
+      <input type="search" data-search-input placeholder="Search books, songs, story…" aria-label="Search books, songs and story">
+      <button class="search-close" type="button" data-search-close aria-label="Close search">×</button>
+    </div>
+    <div class="search-results" data-search-results></div>
+  </div>
 
   <div class="sheet-root" data-sheet-root hidden>
     <div class="sheet-backdrop" data-sheet-backdrop></div>
