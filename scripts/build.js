@@ -27,7 +27,7 @@ const replaceAppShellAssetReferences = (contents, assetMap) => Object.entries(as
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
-const appShellAssets = ['styles.css', 'content-reflections.js', 'script.js', 'content-platform.js'];
+const appShellAssets = ['styles.css', 'content-reflections.js', 'script.js', 'content-platform.js', 'splash.css', 'splash.js'];
 const assetMap = {};
 
 for (const file of appShellAssets) {
@@ -79,7 +79,9 @@ const staticRootAssets = [
   'Hosanna.jpg',
   'Matondo.jpeg',
   'Work On Me.jpeg',
-  'Work On Me.mp3'
+  'Work On Me.mp3',
+  'carine-splash.mp4',
+  'carine-splash-poster.jpg'
 ];
 
 for (const file of staticRootAssets) {
