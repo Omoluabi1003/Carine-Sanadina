@@ -339,6 +339,60 @@ a { color: var(--gold-bright); }
 .detail-cover { width: 170px; aspect-ratio: 3/4; object-fit: cover; border-radius: 12px; margin: 4px auto 16px; box-shadow: 0 18px 32px rgba(0,0,0,0.7); }
 .detail-content .btn { margin-top: 12px; }
 
+/* Book Flip — the detail screen turns like a book page (Paul's pick from
+ * the reel). Only books and chapters live here, so only they flip. The
+ * turning leaf is a snapshot of the outgoing page; the new page is already
+ * in place underneath it. The leaf never takes taps or scroll. */
+.detail { perspective: 1600px; }
+.detail-content.page-in { transform-origin: left center; animation: page-in 480ms cubic-bezier(0.25, 0.7, 0.3, 1); }
+@keyframes page-in {
+  from { transform: rotateY(24deg) translateX(30px); opacity: 0.15; }
+  to { transform: rotateY(0) translateX(0); opacity: 1; }
+}
+.page-leaf {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 6;
+  overflow: hidden; pointer-events: none;
+  background: var(--bg);
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+.page-leaf-inner { padding: 18px 20px calc(26px + env(safe-area-inset-bottom, 0px)); will-change: transform; }
+.page-leaf::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(0,0,0,0.55), rgba(216,178,90,0.14) 18%, rgba(0,0,0,0) 55%);
+}
+.page-leaf.is-next {
+  transform-origin: left center;
+  border-left: 2px solid var(--gold);
+  box-shadow: 18px 0 44px rgba(0,0,0,0.65);
+  animation: page-turn-next 560ms cubic-bezier(0.3, 0.6, 0.3, 1) forwards;
+}
+.page-leaf.is-prev {
+  transform-origin: right center;
+  border-right: 2px solid var(--gold);
+  box-shadow: -18px 0 44px rgba(0,0,0,0.65);
+  animation: page-turn-prev 560ms cubic-bezier(0.3, 0.6, 0.3, 1) forwards;
+}
+.page-leaf.is-prev::after { background: linear-gradient(270deg, rgba(0,0,0,0.55), rgba(216,178,90,0.14) 18%, rgba(0,0,0,0) 55%); }
+@keyframes page-turn-next {
+  0% { transform: rotateY(0deg); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: rotateY(-102deg); opacity: 0; }
+}
+@keyframes page-turn-prev {
+  0% { transform: rotateY(0deg); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: rotateY(102deg); opacity: 0; }
+}
+.page-nav { display: flex; align-items: center; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+.page-nav-btn { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 10px 6px; font-size: 13.5px; white-space: nowrap; }
+.page-nav-btn:disabled { opacity: 0.35; }
+.page-hint { order: 3; flex: 1 1 100%; color: var(--muted); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; text-align: center; }
+@media (prefers-reduced-motion: reduce) {
+  .page-leaf { display: none !important; }
+  .detail-content.page-in { animation: none !important; }
+}
+
 /* Search layer */
 .searchlayer { position: fixed; inset: 0; z-index: 260; background: var(--bg); display: flex; flex-direction: column; animation: detail-in 240ms var(--ease-spring); }
 .searchlayer[hidden] { display: none; }
