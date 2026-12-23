@@ -471,6 +471,17 @@
     return f < 0 ? 0 : (f > 1 ? 1 : f);
   }
 
+  /* Book Flip: which way a page turn goes between two items in the same
+   * sequence (chapters, or books). Forward is a page turning over to the
+   * left ('next'), backward is a page coming back from the left ('prev').
+   * Same item, or a jump across sequences, is no turn at all (null). */
+  function flipDirection(fromIndex, toIndex) {
+    if (typeof fromIndex !== 'number' || typeof toIndex !== 'number') return null;
+    if (toIndex > fromIndex) return 'next';
+    if (toIndex < fromIndex) return 'prev';
+    return null;
+  }
+
   /* A dove to send: one of her lines, optionally carrying a book, song
    * or chapter, with a deep link back into the app at that item. */
   function buildDovePayload(data, selection) {
@@ -513,7 +524,8 @@
     kintsugiVeins: kintsugiVeins,
     kintsugiLine: kintsugiLine,
     roadProgress: roadProgress,
-    buildDovePayload: buildDovePayload
+    buildDovePayload: buildDovePayload,
+    flipDirection: flipDirection
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -730,18 +742,111 @@
   var detailBody = $('[data-detail-body]');
   var detailShare = null;
 
+  /* ---------------- Book Flip (detail screens only) ----------------
+   * The detail screen is where her books and chapters live, so it is the
+   * one place a page turn belongs: opening a book or chapter turns in
+   * like a page, and moving to the next or previous chapter/book flips
+   * the current page over to reveal the next one already behind it —
+   * the effect Paul picked from the reel. Listen, Invite, Home and tab
+   * navigation never come through here, so they never flip.
+   * A flip is a clone of the outgoing page on a turning leaf; the real
+   * content underneath is swapped first, so the app is never blocked
+   * waiting on the animation, and a horizontal swipe (touch) or the
+   * Previous / Next page buttons drive it. Reduced motion: no leaf,
+   * the page simply changes, exactly as before. */
+  var detailNav = null;      /* { kind: 'chapter' | 'book', index } */
+  var flipLeaf = null;
+  var flipTimer = 0;
+
+  function flipReduced() {
+    try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+    catch (e) { return false; }
+  }
+  function clearFlipLeaf() {
+    if (flipTimer) { window.clearTimeout(flipTimer); flipTimer = 0; }
+    if (flipLeaf && flipLeaf.parentNode) flipLeaf.parentNode.removeChild(flipLeaf);
+    flipLeaf = null;
+  }
+  function turnPage(direction) {
+    /* Snapshot the outgoing page onto a leaf that turns over the new
+     * page beneath it. Purely visual: pointer-events are off and the
+     * leaf removes itself, so it can never trap scroll or taps. */
+    clearFlipLeaf();
+    if (flipReduced() || !detailBody.children.length) return;
+    var leaf = document.createElement('div');
+    leaf.className = 'page-leaf is-' + direction;
+    leaf.setAttribute('aria-hidden', 'true');
+    var inner = document.createElement('div');
+    inner.className = 'page-leaf-inner';
+    for (var i = 0; i < detailBody.children.length; i++) {
+      inner.appendChild(detailBody.children[i].cloneNode(true));
+    }
+    inner.style.transform = 'translateY(' + (-detailBody.scrollTop) + 'px)';
+    leaf.appendChild(inner);
+    leaf.style.top = detailBody.offsetTop + 'px';
+    detailEl.appendChild(leaf);
+    flipLeaf = leaf;
+    var done = function () { if (flipLeaf === leaf) clearFlipLeaf(); };
+    leaf.addEventListener('animationend', done);
+    flipTimer = window.setTimeout(done, 700);
+  }
+  function flipStep(dir) {
+    if (!detailNav || flipLeaf) return;
+    var items = detailNav.kind === 'chapter' ? DATA.chapters : DATA.books;
+    var target = items[detailNav.index + dir];
+    if (!target) return;
+    if (detailNav.kind === 'chapter') openChapterDetail(target);
+    else openBookDetail(target);
+  }
+
+  /* Touch swipe: a clearly horizontal swipe turns the page. Vertical
+   * reading scroll is untouched — nothing is preventDefaulted, and a
+   * swipe only counts when it travels mostly sideways. */
+  (function detailSwipe() {
+    var sx = 0, sy = 0, tracking = false;
+    detailBody.addEventListener('touchstart', function (e) {
+      if (!detailNav || !e.touches || e.touches.length !== 1) { tracking = false; return; }
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; tracking = true;
+    }, { passive: true });
+    detailBody.addEventListener('touchend', function (e) {
+      if (!tracking || !detailNav) return;
+      tracking = false;
+      var t = e.changedTouches && e.changedTouches[0];
+      if (!t) return;
+      var dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+      flipStep(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  })();
+
   function hideDetail() {
     if (detailEl.hidden) return;
+    clearFlipLeaf();
+    detailNav = null;
     detailEl.hidden = true;
     document.body.style.overflow = '';
     detailBody.replaceChildren();
     detailShare = null;
   }
-  function openDetail(contentNode, shareData) {
+  function openDetail(contentNode, shareData, opts) {
+    opts = opts || {};
     for (var i = layerStack.length - 1; i >= 0; i--) {
       if (layerStack[i].name === 'sheet' || layerStack[i].name === 'detail') layerStack.splice(i, 1);
     }
     hideSheet();
+    var wasOpen = !detailEl.hidden && detailBody.children.length > 0;
+    var flip = null;
+    if (opts.nav) {
+      if (wasOpen && detailNav && detailNav.kind === opts.nav.kind) {
+        flip = flipDirection(detailNav.index, opts.nav.index);
+      } else if (!wasOpen) {
+        flip = 'in';
+      }
+      detailNav = opts.nav;
+    }
+    if (flip === 'next' || flip === 'prev') turnPage(flip);
+    else clearFlipLeaf();
+    if (flip === 'in' && !flipReduced()) contentNode.classList.add('page-in');
     detailBody.replaceChildren(contentNode);
     detailBody.scrollTop = 0;
     detailShare = shareData || null;
@@ -1430,7 +1535,27 @@
     doveBtn.prepend(doveChip);
     doveBtn.addEventListener('click', function () { openDove({ kind: 'book', id: book.id }); });
     wrap.appendChild(doveBtn);
-    openDetail(wrap, { title: book.title, text: book.description });
+    wrap.appendChild(pageNavRow('book', DATA.books.indexOf(book), DATA.books.length));
+    openDetail(wrap, { title: book.title, text: book.description },
+      { nav: { kind: 'book', index: DATA.books.indexOf(book) } });
+  }
+
+  /* Previous / next page controls for the detail screen, with the swipe
+   * hint spelled out — the flip is discoverable without guessing. */
+  function pageNavRow(kind, index, total) {
+    var row = el('div', 'page-nav');
+    var label = kind === 'chapter' ? 'chapter' : 'book';
+    var prev = el('button', 'btn page-nav-btn', '‹ Previous ' + label);
+    prev.type = 'button';
+    prev.disabled = index <= 0;
+    prev.addEventListener('click', function () { flipStep(-1); });
+    var hint = el('span', 'page-hint', 'Swipe to turn the page');
+    var next = el('button', 'btn page-nav-btn', 'Next ' + label + ' ›');
+    next.type = 'button';
+    next.disabled = index >= total - 1;
+    next.addEventListener('click', function () { flipStep(1); });
+    row.append(prev, hint, next);
+    return row;
   }
 
   function renderBooks() {
@@ -1631,7 +1756,9 @@
       nextBtn.addEventListener('click', function () { openChapterDetail(nextChapter); });
       wrap.appendChild(nextBtn);
     }
-    openDetail(wrap, { title: chapter.title, text: chapter.kicker });
+    wrap.appendChild(pageNavRow('chapter', idx, DATA.chapters.length));
+    openDetail(wrap, { title: chapter.title, text: chapter.kicker },
+      { nav: { kind: 'chapter', index: idx } });
     markContinueChip();
   }
 

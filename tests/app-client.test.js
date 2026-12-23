@@ -29,7 +29,8 @@ const {
   PlayerEngine, ViewRouter, searchCatalog, mergeVideos, toggleId,
   splashMode, buildInvitePayload, submitInvite,
   findById, checkinFor, dateKeyOf, withCheckin, checkinMonthDays,
-  withVisitDay, kintsugiVeins, kintsugiLine, roadProgress, buildDovePayload
+  withVisitDay, kintsugiVeins, kintsugiLine, roadProgress, buildDovePayload,
+  flipDirection
 } = coreSandbox.module.exports;
 
 class FakeAudio {
@@ -519,6 +520,37 @@ test('dove payload carries the chosen line and the item deep link', () => {
   const plain = buildDovePayload(DATA, { base });
   assert.equal(plain.url, base + '/');
   assert.equal(plain.itemName, '');
+});
+
+/* ---------------- Book Flip (detail screens only) ---------------- */
+
+test('book flip direction: forward, backward, and no turn', () => {
+  assert.equal(flipDirection(0, 1), 'next');
+  assert.equal(flipDirection(3, 7), 'next');
+  assert.equal(flipDirection(2, 1), 'prev');
+  assert.equal(flipDirection(5, 0), 'prev');
+  assert.equal(flipDirection(4, 4), null, 'the same page does not turn');
+  assert.equal(flipDirection(null, 1), null);
+  assert.equal(flipDirection(0, undefined), null);
+});
+
+test('book flip lives in the detail screen only, with touch and reduced-motion paths', () => {
+  const clientSrc = readFileSync(join(appDir, 'client.js'), 'utf8');
+  const cssSrc = readFileSync(join(appDir, 'client.css'), 'utf8');
+  assert.ok(clientSrc.includes('page-leaf'), 'the turning leaf exists');
+  assert.ok(clientSrc.includes('function turnPage'), 'the page turn is implemented');
+  assert.ok(clientSrc.includes("addEventListener('touchend'"), 'a touch swipe can turn the page');
+  assert.ok(clientSrc.includes('flipReduced'), 'reduced motion is checked before any leaf is made');
+  assert.ok(cssSrc.includes('@keyframes page-turn-next'), 'forward turn keyframes exist');
+  assert.ok(cssSrc.includes('@keyframes page-turn-prev'), 'backward turn keyframes exist');
+  assert.ok(cssSrc.includes('.page-leaf') && cssSrc.includes('pointer-events: none'),
+    'the leaf can never trap taps or scroll');
+  /* The flip is wired through openDetail nav state, which only the book
+   * and chapter openers pass — Listen, Invite, Home and the tab router
+   * never call openDetail, so they can never flip. */
+  assert.equal((clientSrc.match(/nav: \{ kind: '(book|chapter)'/g) || []).length, 2,
+    'exactly the book and chapter openers carry flip navigation');
+  assert.ok(!/openDetail\([^)]*listen/i.test(clientSrc), 'no listen path opens a flipping detail');
 });
 
 test('release the red: prompts exist and typed words are never stored', () => {
