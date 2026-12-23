@@ -1,10 +1,11 @@
 // Carine Sanadina opening film splash.
 //
-// Plays the approved splash film (carine-splash.mp4) inside the site's
-// existing cinematic splash overlay, once per browser session. The film
+// The film (carine-splash.mp4) is the site's only splash. It plays inside a
+// standalone full-screen overlay on page load, once per browser session, and
 // dismisses itself when it ends, when the visitor taps it, or after a hard
-// timeout just past the film's length; if the film cannot load or play, the
-// layer removes itself immediately so the site is never trapped behind it.
+// timeout just past the film's length. If the film cannot load or play, the
+// overlay removes itself immediately and the site opens directly — there is
+// no fallback splash and the visitor is never trapped behind the overlay.
 //
 // Sound follows the same idea the site's music player already uses: media
 // starts inside the first user gesture where the browser requires one
@@ -18,11 +19,29 @@
   const SESSION_KEY = 'carine-sanadina-film-splash-seen';
   const HARD_STOP_MS = 9000;
 
-  const splash = document.querySelector('[data-cinematic-splash]');
-  const layer = document.querySelector('[data-splash-film-layer]');
-  const video = document.querySelector('[data-splash-film]');
+  const overlay = document.querySelector('[data-film-splash]');
+  const video = document.querySelector('[data-film-splash-video]');
 
-  if (!splash || !layer || !video) return;
+  // The inline guard in index.html only matters if this file never runs;
+  // once it does, this controller owns the overlay's dismissal.
+  if (window.__carineFilmSplashGuard) {
+    window.clearTimeout(window.__carineFilmSplashGuard);
+    window.__carineFilmSplashGuard = null;
+  }
+
+  const revealSite = () => {
+    document.documentElement.classList.add('splash-ready');
+    document.documentElement.classList.remove('splash-booting');
+    window.dispatchEvent(new CustomEvent('carine:splashcomplete'));
+    window.setTimeout(() => {
+      document.documentElement.classList.remove('splash-ready');
+    }, 920);
+  };
+
+  if (!overlay || !video) {
+    revealSite();
+    return;
+  }
 
   let alreadySeen = false;
   try {
@@ -34,14 +53,12 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Repeat visit in the same session, or a visitor who prefers reduced
-  // motion: no film. The legacy splash underneath behaves exactly as before.
+  // motion: no film and no other splash — the site opens directly.
   if (alreadySeen || reducedMotion) {
-    layer.remove();
+    overlay.remove();
+    revealSite();
     return;
   }
-
-  splash.classList.add('has-film');
-  layer.hidden = false;
 
   let finished = false;
   let hardStop = null;
@@ -72,23 +89,11 @@
       /* Nothing to pause. */
     }
 
-    layer.classList.add('is-hiding');
+    overlay.classList.add('is-hiding');
 
     window.setTimeout(() => {
-      layer.remove();
-      splash.classList.remove('has-film');
-
-      // Hand dismissal of the whole overlay to the site's own splash
-      // controller (the same completion path as its skip button) when it is
-      // available. If it is not, the legacy controller still completes the
-      // overlay on its own timing, so the visitor is never stuck.
-      try {
-        if (typeof completeCinematicSplash === 'function') {
-          completeCinematicSplash();
-        }
-      } catch (error) {
-        /* Legacy splash timing remains the fallback. */
-      }
+      overlay.remove();
+      revealSite();
     }, 480);
   };
 
@@ -107,7 +112,7 @@
   });
 
   // Tap anywhere on the film skips it.
-  layer.addEventListener('click', finish);
+  overlay.addEventListener('click', finish);
 
   // The film ending is the primary dismissal.
   video.addEventListener('ended', finish);
@@ -125,7 +130,7 @@
 
   // Try with sound first; where the browser blocks audible autoplay, fall
   // back to muted playback (the first gesture then unmutes) instead of
-  // failing. If even muted playback is refused, dismiss the layer.
+  // failing. If even muted playback is refused, dismiss the overlay.
   video.muted = false;
   let playAttempt = null;
   try {
