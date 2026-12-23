@@ -69,7 +69,7 @@ test('professional credential is factual, accessible, localized, and presented w
 
   assert.match(credentialSection, /Professional Credentials/);
   assert.match(credentialSection, /Certificate of Completion/);
-  assert.match(credentialSection, /Florida Community College at Jacksonville/);
+  assert.match(credentialSection, /Florida State College at Jacksonville/);
   assert.match(credentialSection, /datetime="2009-06-22"/);
   assert.match(credentialSection, /role="list"/);
   assert.doesNotMatch(credentialSection, /<img|<picture|<iframe|\.pdf|duration|licensed|certified domestic violence/i);
