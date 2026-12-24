@@ -51,11 +51,11 @@
         <button class="np-retry" type="button" data-np-skip>Skip to next</button>
       </div>
       <div class="nowplaying-controls">
-        <button class="np-btn np-btn-small" type="button" data-np-shuffle aria-label="Shuffle" aria-pressed="false">🔀</button>
+        <button class="np-btn np-btn-small has-badge" type="button" data-np-shuffle aria-label="Shuffle off" aria-pressed="false"><svg class="ctl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg><span class="mode-badge" data-np-shuffle-badge hidden>On</span></button>
         <button class="np-btn" type="button" data-np-prev aria-label="Previous track">⏮</button>
         <button class="np-btn np-btn-main" type="button" data-np-toggle aria-label="Play">▶</button>
         <button class="np-btn" type="button" data-np-next aria-label="Next track">⏭</button>
-        <button class="np-btn np-btn-small" type="button" data-np-repeat aria-label="Repeat" aria-pressed="false">🔁</button>
+        <button class="np-btn np-btn-small has-badge" type="button" data-np-repeat aria-label="Repeat off" aria-pressed="false"><svg class="ctl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span class="mode-badge" data-np-repeat-badge hidden></span></button>
       </div>
       <p class="nowplaying-upnext" data-np-upnext></p>
       <button class="np-dove" type="button" data-np-dove><img class="dove-chip" src="../carine-dove.webp" alt="">Send a Dove</button>
@@ -69,6 +69,8 @@
       <span class="miniplayer-title" data-mini-title></span>
       <span class="miniplayer-sub" data-mini-sub></span>
     </button>
+    <button class="mini-btn has-badge" type="button" data-mini-shuffle aria-label="Shuffle off" aria-pressed="false"><svg class="ctl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg><span class="mode-badge" data-mini-shuffle-badge hidden>On</span></button>
+    <button class="mini-btn has-badge" type="button" data-mini-repeat aria-label="Repeat off" aria-pressed="false"><svg class="ctl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span class="mode-badge" data-mini-repeat-badge hidden></span></button>
     <button class="miniplayer-toggle" type="button" data-mini-toggle aria-label="Play">▶</button>
   </div>
 

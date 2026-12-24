@@ -312,8 +312,27 @@ a { color: var(--gold-bright); }
 }
 
 /* Now Playing additions: shuffle/repeat, up next, error state */
-.np-btn-small { font-size: 17px; width: 44px; height: 44px; color: var(--muted); border-radius: 50%; }
-.np-btn-small.is-on { color: var(--gold); background: rgba(216,178,90,0.12); }
+.np-btn-small { font-size: 17px; width: 44px; height: 44px; color: var(--muted); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+.np-btn-small.is-on { color: var(--gold); background: rgba(216,178,90,0.22); box-shadow: inset 0 0 0 1px var(--gold); }
+/* Shuffle/repeat icons are stroke SVGs so the active gold actually shows
+ * (emoji glyphs ignore CSS colour, which is why the modes used to look
+ * like they did nothing). Active modes also carry a text badge. */
+.ctl-icon { width: 21px; height: 21px; flex: none; }
+.has-badge { position: relative; }
+.mode-badge {
+  position: absolute; top: -5px; right: -7px; z-index: 2;
+  background: var(--gold); color: #0a0a0a; border: 1px solid #0a0a0a;
+  font-size: 8.5px; font-weight: 800; letter-spacing: 0.05em; line-height: 1;
+  padding: 2.5px 5px; border-radius: 999px; text-transform: uppercase; white-space: nowrap;
+}
+.mode-badge[hidden] { display: none; }
+.mini-btn {
+  width: 38px; height: 38px; border-radius: 50%; flex: none;
+  display: inline-flex; align-items: center; justify-content: center; color: var(--muted);
+}
+.mini-btn .ctl-icon { width: 18px; height: 18px; }
+.mini-btn.is-on { color: var(--gold); background: rgba(216,178,90,0.22); box-shadow: inset 0 0 0 1px var(--gold); }
+.mini-btn .mode-badge { top: -4px; right: -6px; font-size: 7.5px; padding: 2px 4px; }
 .nowplaying-upnext { color: var(--gold-bright); font-size: 13px; margin: 8px 0 0; min-height: 18px; }
 .nowplaying-error {
   display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
