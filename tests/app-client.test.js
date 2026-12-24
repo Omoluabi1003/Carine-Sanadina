@@ -229,6 +229,68 @@ test('shuffle and repeat compute the same up-next the UI shows', () => {
   assert.equal(engine.nextUp().id, DATA.tracks[(engine.index + 1) % DATA.tracks.length].id);
 });
 
+test('shuffle anchors on the current track and its queue is a true permutation', () => {
+  const audio = new FakeAudio();
+  const engine = new PlayerEngine({ tracks: DATA.tracks, audio });
+  engine.select(3);
+  engine.setShuffle(true);
+  assert.equal(engine.order[0], 3, 'current track anchors the shuffled order');
+  assert.equal(JSON.stringify([...engine.order].sort((a, b) => a - b)), JSON.stringify(DATA.tracks.map((_, i) => i)), 'order is a permutation of every track');
+  // Walking the whole queue with next() visits every track exactly once.
+  const seen = [engine.index];
+  for (let i = 0; i < DATA.tracks.length - 1; i++) { engine.next(); seen.push(engine.index); }
+  assert.equal(JSON.stringify([...seen].sort((a, b) => a - b)), JSON.stringify(DATA.tracks.map((_, i) => i)), 'no repeats inside one shuffled pass');
+});
+
+test('shuffle reshuffles at the wrap instead of looping the same order', () => {
+  const audio = new FakeAudio();
+  const engine = new PlayerEngine({ tracks: DATA.tracks, audio });
+  engine.select(0);
+  engine.setShuffle(true);
+  engine.cycleRepeat(); // repeat all, so the wrap is an advance, not a stop
+  assert.equal(engine.repeat, 'all');
+  // Walk to the last position of the current shuffled order.
+  for (let i = 0; i < DATA.tracks.length - 1; i++) engine.next();
+  const oldOrder = engine.order.slice();
+  const preview = engine.nextUp();
+  assert.ok(preview, 'repeat-all wrap has an up-next');
+  assert.notEqual(preview.id, engine.current().id, 'wrap never replays the current track');
+  engine.handleEnded();
+  assert.equal(engine.current().id, preview.id, 'track end lands exactly on the previewed wrap track');
+  assert.notEqual(JSON.stringify(engine.order), JSON.stringify(oldOrder), 'a fresh order took over at the wrap — the old one does not loop');
+  assert.equal(JSON.stringify([...engine.order].sort((a, b) => a - b)), JSON.stringify(DATA.tracks.map((_, i) => i)), 'new order is still a full permutation');
+});
+
+test('manual next at the shuffled wrap follows the same preview as track end', () => {
+  const audio = new FakeAudio();
+  const engine = new PlayerEngine({ tracks: DATA.tracks, audio });
+  engine.select(2);
+  engine.setShuffle(true);
+  for (let i = 0; i < DATA.tracks.length - 1; i++) engine.next();
+  const preview = engine.nextUp(); // repeat off: preview is null for auto-advance…
+  assert.equal(preview, null, 'repeat off still stops at the end for auto-advance');
+  const before = engine.index;
+  engine.next(); // …but a manual next wraps into a fresh shuffled order
+  assert.notEqual(engine.index, before, 'manual next wraps to a different track');
+  assert.equal(engine.order[0], before, 'fresh order is anchored on the track it wrapped from');
+  assert.equal(engine.index, engine.order[1], 'manual next lands on the fresh order’s first queued track');
+});
+
+test('setRepeat validates modes and shuffle-off resumes sequentially from the current track', () => {
+  const audio = new FakeAudio();
+  const engine = new PlayerEngine({ tracks: DATA.tracks, audio });
+  engine.select(4);
+  assert.equal(engine.setRepeat('bogus'), 'off', 'invalid mode is ignored');
+  assert.equal(engine.setRepeat('one'), 'one');
+  assert.equal(engine.setRepeat('off'), 'off');
+  engine.setShuffle(true);
+  engine.next();
+  const anchor = engine.index;
+  engine.setShuffle(false);
+  assert.equal(engine.order, null);
+  assert.equal(engine.nextUp().id, DATA.tracks[(anchor + 1) % DATA.tracks.length].id, 'sequential order resumes from the playing track');
+});
+
 test('track end with repeat off stops instead of wrapping', () => {
   const audio = new FakeAudio();
   const engine = new PlayerEngine({ tracks: DATA.tracks, audio });

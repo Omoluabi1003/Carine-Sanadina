@@ -29,6 +29,7 @@
     this.shuffle = false;
     this.repeat = 'off'; /* 'off' | 'all' | 'one' */
     this.order = null;   /* shuffled play order (array of track indices) */
+    this._plannedOrder = null; /* fresh order planned for the wrap past the end of `order` */
     this.listeners = { state: [], progress: [] };
     this._lastPositionState = 0;
     var self = this;
@@ -100,7 +101,29 @@
       var j = Math.floor(Math.random() * (i + 1));
       var tmp = order[i]; order[i] = order[j]; order[j] = tmp;
     }
+    /* Anchor the order on the track that is playing, like a real player:
+     * it stays current and everything after it is the shuffled queue. */
+    if (this.index >= 0) {
+      var at = order.indexOf(this.index);
+      if (at > 0) { order.splice(at, 1); order.unshift(this.index); }
+    }
     this.order = order;
+    this._plannedOrder = null;
+  };
+  /* The fresh shuffled order that takes over when the current order runs
+   * out, planned ahead so Up Next can preview the wrap honestly. Anchored
+   * on the current track, so the first track after the wrap is a genuinely
+   * different, random one — never the old order simply looping. */
+  PlayerEngine.prototype.planOrder = function () {
+    if (this._plannedOrder) return this._plannedOrder;
+    var rest = [];
+    for (var i = 0; i < this.tracks.length; i++) if (i !== this.index) rest.push(i);
+    for (var k = rest.length - 1; k > 0; k--) {
+      var j = Math.floor(Math.random() * (k + 1));
+      var tmp = rest[k]; rest[k] = rest[j]; rest[j] = tmp;
+    }
+    this._plannedOrder = [this.index].concat(rest);
+    return this._plannedOrder;
   };
   PlayerEngine.prototype.orderPosition = function (index) {
     if (!this.shuffle) return index;
@@ -122,8 +145,28 @@
     if (this.index < 0 || !this.tracks.length) return null;
     if (this.repeat === 'one') return this.index;
     var pos = this.orderPosition(this.index);
-    if (pos >= this.tracks.length - 1 && this.repeat === 'off') return null;
-    return this.indexInOrder(pos + 1);
+    if (pos < this.tracks.length - 1) return this.indexInOrder(pos + 1);
+    if (this.repeat === 'off') return null;
+    if (this.shuffle) return this.tracks.length < 2 ? this.index : this.planOrder()[1];
+    return this.indexInOrder(0);
+  };
+  /* The track a forward step actually lands on. Agrees with peekNext()
+   * wherever peekNext() is non-null; stepping past the end of a shuffled
+   * order consumes the planned fresh order instead of looping the old one. */
+  PlayerEngine.prototype.advanceIndex = function () {
+    var n = this.tracks.length;
+    if (!n) return -1;
+    if (this.index < 0) return 0;
+    if (n < 2) return this.index;
+    var pos = this.orderPosition(this.index);
+    if (pos < n - 1) return this.indexInOrder(pos + 1);
+    if (this.shuffle) {
+      var plan = this.planOrder();
+      this.order = plan;
+      this._plannedOrder = null;
+      return plan[1];
+    }
+    return this.indexInOrder(0);
   };
   PlayerEngine.prototype.nextUp = function () {
     var next = this.peekNext();
@@ -131,8 +174,14 @@
   };
   PlayerEngine.prototype.setShuffle = function (on) {
     this.shuffle = !!on;
-    if (this.shuffle) this.buildOrder(); else this.order = null;
+    if (this.shuffle) this.buildOrder(); else { this.order = null; this._plannedOrder = null; }
     this.emit();
+  };
+  PlayerEngine.prototype.setRepeat = function (mode) {
+    if (mode !== 'off' && mode !== 'all' && mode !== 'one') return this.repeat;
+    this.repeat = mode;
+    this.emit();
+    return this.repeat;
   };
   PlayerEngine.prototype.cycleRepeat = function () {
     this.repeat = this.repeat === 'off' ? 'all' : (this.repeat === 'all' ? 'one' : 'off');
@@ -162,6 +211,7 @@
     var track = this.tracks[index];
     var sameTrack = index === this.index && this.audio && this.audio.src;
     this.index = index;
+    this._plannedOrder = null; /* a planned wrap belongs to the old position */
     this.error = false;
     if (!sameTrack) {
       this.loading = true;
@@ -214,7 +264,7 @@
   PlayerEngine.prototype.next = function () {
     if (!this.tracks.length) return false;
     if (this.index < 0) return this.select(0);
-    return this.select(this.stepIndex(this.index, 1));
+    return this.select(this.advanceIndex());
   };
   PlayerEngine.prototype.prev = function () {
     if (!this.tracks.length) return false;
@@ -235,7 +285,7 @@
       this.syncMediaSessionState();
       return;
     }
-    this.select(next);
+    this.select(this.advanceIndex());
   };
   PlayerEngine.prototype.seek = function (seconds) {
     if (this.audio) { try { this.audio.currentTime = seconds; } catch (e) {} }
@@ -1035,10 +1085,44 @@
   var npShuffle = $('[data-np-shuffle]');
   var npRepeat = $('[data-np-repeat]');
   var npUpNext = $('[data-np-upnext]');
+  var npShuffleBadge = $('[data-np-shuffle-badge]');
+  var npRepeatBadge = $('[data-np-repeat-badge]');
+  var miniShuffle = $('[data-mini-shuffle]');
+  var miniRepeat = $('[data-mini-repeat]');
+  var miniShuffleBadge = $('[data-mini-shuffle-badge]');
+  var miniRepeatBadge = $('[data-mini-repeat-badge]');
   var seeking = false;
 
-  function repeatLabel(mode) {
-    return mode === 'one' ? '🔂' : '🔁';
+  /* Shuffle/repeat state must be impossible to miss: the old controls were
+   * emoji glyphs, which CSS colour cannot tint, so Off and Repeat-All
+   * looked identical and a tap appeared to do nothing. Now the icons are
+   * stroke SVGs (they take the gold active colour) and each active mode
+   * carries a text badge — "On" for shuffle, "All"/"1" for repeat. The
+   * full player and the mini player are driven from this one function, so
+   * the two surfaces can never disagree. */
+  function renderModeControls(state) {
+    var shuffleOn = !!state.shuffle;
+    var repeatMode = state.repeat;
+    [npShuffle, miniShuffle].forEach(function (btn) {
+      if (!btn) return;
+      btn.classList.toggle('is-on', shuffleOn);
+      btn.setAttribute('aria-pressed', shuffleOn ? 'true' : 'false');
+      btn.setAttribute('aria-label', shuffleOn ? 'Shuffle on' : 'Shuffle off');
+    });
+    [npShuffleBadge, miniShuffleBadge].forEach(function (badge) {
+      if (badge) badge.hidden = !shuffleOn;
+    });
+    [npRepeat, miniRepeat].forEach(function (btn) {
+      if (!btn) return;
+      btn.classList.toggle('is-on', repeatMode !== 'off');
+      btn.setAttribute('aria-pressed', repeatMode !== 'off' ? 'true' : 'false');
+      btn.setAttribute('aria-label', 'Repeat ' + repeatMode);
+    });
+    [npRepeatBadge, miniRepeatBadge].forEach(function (badge) {
+      if (!badge) return;
+      badge.hidden = repeatMode === 'off';
+      badge.textContent = repeatMode === 'all' ? 'All' : (repeatMode === 'one' ? '1' : '');
+    });
   }
 
   function renderPlayerMirrors(state) {
@@ -1062,11 +1146,7 @@
     npToggle.textContent = state.playing ? '❚❚' : '▶';
     npToggle.setAttribute('aria-label', state.playing ? 'Pause' : 'Play');
     npError.hidden = !state.error;
-    npShuffle.classList.toggle('is-on', !!state.shuffle);
-    npShuffle.setAttribute('aria-pressed', state.shuffle ? 'true' : 'false');
-    npRepeat.classList.toggle('is-on', state.repeat !== 'off');
-    npRepeat.setAttribute('aria-pressed', state.repeat !== 'off' ? 'true' : 'false');
-    npRepeat.textContent = repeatLabel(state.repeat);
+    renderModeControls(state);
     npUpNext.textContent = state.error ? ''
       : state.repeat === 'one' ? 'Up next: ' + track.title + ' (repeat)'
       : state.upNext ? 'Up next: ' + state.upNext.title
@@ -1121,7 +1201,7 @@
     var now = Date.now();
     if (!force && now - lastSaveAt < 4000) return;
     lastSaveAt = now;
-    store.setJSON(PLAYBACK_KEY, { i: state.index, t: Math.floor(state.currentTime || 0) });
+    store.setJSON(PLAYBACK_KEY, { i: state.index, t: Math.floor(state.currentTime || 0), s: state.shuffle ? 1 : 0, r: state.repeat });
   }
   engine.on(function (state) {
     renderPlayerMirrors(state);
@@ -1155,6 +1235,8 @@
   $('[data-np-prev]').addEventListener('click', function () { engine.prev(); });
   npShuffle.addEventListener('click', function () { vibrate(); engine.setShuffle(!engine.shuffle); });
   npRepeat.addEventListener('click', function () { vibrate(); engine.cycleRepeat(); });
+  miniShuffle.addEventListener('click', function (e) { e.stopPropagation(); vibrate(); engine.setShuffle(!engine.shuffle); });
+  miniRepeat.addEventListener('click', function (e) { e.stopPropagation(); vibrate(); engine.cycleRepeat(); });
   $('[data-np-retry]').addEventListener('click', function () { engine.retry(); });
   $('[data-np-dove]').addEventListener('click', function () {
     var track = engine.current();
@@ -2794,6 +2876,10 @@
   var savedPlayback = store.getJSON(PLAYBACK_KEY, null);
   if (savedPlayback && typeof savedPlayback.i === 'number') {
     engine.restore(savedPlayback.i, savedPlayback.t || 0);
+    /* Shuffle/repeat are part of the session too: a mode the listener
+     * chose must still be on when they come back, not silently reset. */
+    if (savedPlayback.s) engine.setShuffle(true);
+    if (savedPlayback.r && savedPlayback.r !== 'off') engine.setRepeat(savedPlayback.r);
   }
   renderPlayerMirrors(engine.state());
 
