@@ -75,7 +75,8 @@ a { color: var(--gold-bright); }
   .topbar-name { display: none; }
   .topbar-btn-label { display: none; }
 }
-.topbar-install { color: #0a0a0a; background: var(--gold); border-color: var(--gold); font-weight: 700; }
+.topbar-install { color: #0a0a0a; background: var(--gold); border-color: var(--gold); font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+.topbar-install .share-ico { flex: none; }
 
 .views { flex: 1; position: relative; min-height: 0; }
 .view {

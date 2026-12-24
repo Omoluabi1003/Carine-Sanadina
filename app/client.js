@@ -2793,20 +2793,45 @@
   }
   $('[data-guide-open]').addEventListener('click', openGuide);
 
-  /* ---------------- Install (gated on splash + real engagement — F2) ---------------- */
+  /* ---------------- Share / Install ----------------
+   * The top-bar Share button is ALWAYS visible unless the app is already
+   * installed/standalone. iOS has no beforeinstallprompt and no in-page
+   * install API: installing there means the system share sheet, then
+   * "Add to Home Screen". So on iOS the button calls navigator.share()
+   * directly — that opens the real share sheet from inside the app, even
+   * where the browser's own Share toolbar button is not on screen.
+   * On Chromium, a captured beforeinstallprompt takes the install route. */
 
   var deferredPrompt = null;
   var installBtn = $('[data-install-open]');
   var installOffered = false;
+  function isStandalone() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  }
+  function syncInstallBtn() {
+    installBtn.hidden = isStandalone() || store.get('carine-app-installed') === 'true';
+  }
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     deferredPrompt = e;
-    installBtn.hidden = false;
+    syncInstallBtn();
   });
   window.addEventListener('appinstalled', function () {
     store.set('carine-app-installed', 'true');
     installBtn.hidden = true;
   });
+  function shareApp() {
+    if (!window.navigator || !window.navigator.share) return false;
+    try {
+      var p = window.navigator.share({
+        title: 'Carine Sanadina',
+        text: DATA.install.shareText,
+        url: window.location.origin + '/'
+      });
+      if (p && p.catch) p.catch(function (err) { if (err && err.name !== 'AbortError') openInstallSheet(); });
+    } catch (e) { openInstallSheet(); }
+    return true;
+  }
   function openInstallSheet() {
     var wrap = el('div');
     wrap.append(el('p', 'eyebrow', DATA.install.eyebrow), el('h2', '', DATA.install.title), el('p', '', DATA.install.text));
@@ -2819,18 +2844,31 @@
       });
       wrap.appendChild(install);
     } else {
+      if (window.navigator && window.navigator.share) {
+        var share = el('button', 'btn btn-primary btn-block', DATA.install.shareLabel);
+        share.type = 'button';
+        share.addEventListener('click', function () { closeSheet(); shareApp(); });
+        wrap.appendChild(share);
+      }
       wrap.appendChild(el('p', '', DATA.install.iosInstructions));
     }
     var later = el('button', 'btn btn-block', DATA.install.laterLabel);
     later.type = 'button';
     later.addEventListener('click', function () {
+      /* "Maybe Later" only stops the automatic offer. It must never
+       * hide the Share button — that button is the only way in. */
       store.set('carine-app-install-dismissed', 'true');
       closeSheet();
     });
     wrap.appendChild(later);
     openSheet(wrap);
   }
-  installBtn.addEventListener('click', openInstallSheet);
+  installBtn.addEventListener('click', function () {
+    if (deferredPrompt) { openInstallSheet(); return; }
+    if (window.navigator && window.navigator.share) { shareApp(); return; }
+    openInstallSheet();
+  });
+  syncInstallBtn();
   function installEligible() {
     if (store.get('carine-app-installed') === 'true') return false;
     if (store.get('carine-app-install-dismissed') === 'true') return false;
@@ -2846,12 +2884,8 @@
       window.setTimeout(function () { if (!layerStack.length) openInstallSheet(); }, 1500);
     }
   }
-  if (!('BeforeInstallPromptEvent' in window)) {
-    var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
-    if (isIos && !window.matchMedia('(display-mode: standalone)').matches) {
-      installBtn.hidden = false;
-    }
-  }
+  /* No platform sniffing: the Share button stays visible on every
+   * browser and device until the app is actually installed. */
 
   /* ---------------- First-run dock intro (after the splash — F2) ---------------- */
 

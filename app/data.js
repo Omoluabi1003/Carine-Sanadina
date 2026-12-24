@@ -523,7 +523,9 @@
       text: 'Enjoy Carine’s music, books, and healing-centered message anytime. Install the app for a smoother experience.',
       buttonLabel: 'Install App',
       laterLabel: 'Maybe Later',
-      iosInstructions: 'To install this app on iPhone: tap the Share button, then choose Add to Home Screen.',
+      iosInstructions: 'On iPhone: tap Share in the top bar, then choose Add to Home Screen. The Carine app will sit on your Home Screen like any other app.',
+      shareLabel: 'Share',
+      shareText: 'Carine Sanadina — books, music, and reflections. Add the app to your Home Screen.',
       title: 'Add the app to your device',
       eyebrow: 'Install Carine Sanadina'
     }
