@@ -1,4 +1,4 @@
-const { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } = require('node:fs');
+const { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } = require('node:fs');
 const { createHash } = require('node:crypto');
 const { basename, extname, join } = require('node:path');
 
@@ -139,7 +139,28 @@ const staticRootAssets = [
   'd8dc62f7-2580-4ea4-849c-3ed6fbd94641.jpeg',
   '5c02f64d-5d18-4456-b8bf-3102a751bc86.jpeg',
   'f1b44262-8401-4cb3-a995-08788a969a55.jpeg',
-  '0F2574B3-8BD8-42CF-B229-3CA96FA94214.png'
+  '0F2574B3-8BD8-42CF-B229-3CA96FA94214.png',
+  /* Dear Me audiobook pre-release: the Dear Me cover (the 3-D book
+   * version of the seedling artwork that Paul asked for) plus the
+   * three finished chapters
+   * (Introduction, Chapters One and Two). Like the
+   * dove photograph below, these binaries travel through the repo's
+   * text-only push route as base64 text (Dear-Me-*.b64, split into
+   * .partN files of about 3.5 MB because each push has a size ceiling)
+   * and are decoded into dist
+   * after this copy step. If a real file is ever uploaded to the repo
+   * root, this copy wins and the decode is skipped. The chapters are
+   * 3.9 MB, 14.1 MB and 17.0 MB; when Chapters Three, Four, Five and
+   * the Conclusion land (about 14 to 17 MB each), the audiobook alone
+   * will add roughly 100 MB of static weight to the deployment.
+   * Flagged in the PR for Paul: Vercel serves the dist as static
+   * files, so the size is a download cost on first play, not a build
+   * cost, but the total is worth knowing. */
+  'Dear-Me-Cover.png',
+  'Dear-Me-Cover.webp',
+  'Dear-Me-Introduction.mp3',
+  'Dear-Me-Chapter-One-The-Parent-I-Became.mp3',
+  'Dear-Me-Chapter-Two-When-Correction-Becomes-Abuse.mp3'
 ];
 
 for (const file of staticRootAssets) {
@@ -161,6 +182,35 @@ if (!existsSync(doveDistFile)) {
   if (existsSync(doveB64File)) {
     writeFileSync(doveDistFile, Buffer.from(readFileSync(doveB64File, 'utf8').replace(/\s+/g, ''), 'base64'));
   }
+}
+
+/* The Dear Me audiobook binaries, decoded from their base64 text form
+ * (see the staticRootAssets note above). A single .b64 file, or a run
+ * of .b64.part1, .part2, ... files joined in order, both decode the
+ * same way; a real file already copied into dist always wins. */
+const dearMeAssets = [
+  'Dear-Me-Cover.png',
+  'Dear-Me-Cover.webp',
+  'Dear-Me-Introduction.mp3',
+  'Dear-Me-Chapter-One-The-Parent-I-Became.mp3',
+  'Dear-Me-Chapter-Two-When-Correction-Becomes-Abuse.mp3'
+];
+
+for (const file of dearMeAssets) {
+  const distFile = join(dist, file);
+  if (existsSync(distFile)) continue;
+  const single = join(root, file + '.b64');
+  let encoded = '';
+  if (existsSync(single)) {
+    encoded = readFileSync(single, 'utf8');
+  } else {
+    const parts = readdirSync(root)
+      .filter((name) => name.startsWith(file + '.b64.part'))
+      .sort((a, b) => Number(a.split('.part')[1]) - Number(b.split('.part')[1]));
+    if (!parts.length) continue;
+    encoded = parts.map((name) => readFileSync(join(root, name), 'utf8')).join('');
+  }
+  writeFileSync(distFile, Buffer.from(encoded.replace(/\s+/g, ''), 'base64'));
 }
 
 copyStaticDirectory('legal');

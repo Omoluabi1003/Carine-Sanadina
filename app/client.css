@@ -172,6 +172,36 @@ a { color: var(--gold-bright); }
 .book-card img { width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 10px; margin: 8px 0 10px; transform: translateY(-5px); box-shadow: 0 16px 26px rgba(0,0,0,0.7); }
 .book-card .bc-title { font-family: Georgia, serif; font-size: 15.5px; line-height: 1.3; margin: 0 0 6px; }
 .book-card .bc-desc { color: var(--muted); font-size: 12px; line-height: 1.45; margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.book-card .bc-soon { display: inline-block; margin-top: 10px; border: 1px solid var(--gold); color: var(--gold-bright); border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+/* Paul's Dear Me cover is taller than the 3:4 frames and must show
+ * whole, never cropped: the title and her name stay on the page. */
+.book-card img.cover-full, .shelf-book img.cover-full, .detail-cover.cover-full { object-fit: contain; background: #0a0a0a; }
+.shelf-book .shelf-soon { color: var(--gold-bright); font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; margin-top: 2px; }
+
+/* Book detail: coming soon + Dear Me audiobook pre-release panel */
+.coming-soon-badge { display: inline-block; border: 1px solid var(--gold); color: var(--gold-bright); border-radius: 999px; padding: 6px 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; margin: 2px 0 8px; }
+.coming-soon-line { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0 0 14px; }
+.audiobook-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px 14px; margin: 18px 0 14px; text-align: left; }
+.audiobook-panel .ab-heading { font-family: Georgia, serif; font-size: 19px; margin: 0 0 8px; }
+.audiobook-panel .ab-line { font-size: 14.5px; line-height: 1.55; margin: 0 0 6px; }
+.audiobook-panel .ab-price { color: var(--gold-bright); font-weight: 600; }
+.audiobook-panel .ab-disclosure { color: var(--muted); font-size: 12.5px; line-height: 1.5; margin: 0 0 12px; }
+.audiobook-panel .ab-unlocked { color: var(--gold-bright); }
+.ab-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.ab-row { display: flex; align-items: center; gap: 10px; background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 14px; padding: 11px 12px; min-height: 56px; }
+.ab-row .ab-main { flex: 1; min-width: 0; }
+.ab-row .ab-label { display: block; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); margin-bottom: 2px; }
+.ab-row .ab-title { display: block; font-family: Georgia, serif; font-size: 14.5px; line-height: 1.3; }
+.ab-row .ab-dur { color: var(--muted); font-size: 12px; flex: none; }
+.ab-row .ab-state { flex: none; color: var(--gold-bright); font-size: 12.5px; font-weight: 600; text-align: right; }
+.ab-row .ab-state.ab-locked { color: var(--muted); font-weight: 400; font-size: 11.5px; max-width: 42%; }
+.audiobook-panel .ab-buy { margin-bottom: 14px; }
+.ab-code { display: flex; gap: 8px; align-items: stretch; }
+.ab-code-label { flex: 1; min-width: 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+.ab-code-input { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; color: var(--text); padding: 12px; font: inherit; font-size: 15px; text-transform: none; letter-spacing: normal; min-width: 0; }
+.ab-code-input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+.ab-unlock-btn { flex: none; align-self: flex-end; }
+.ab-status { min-height: 18px; font-size: 13px; color: var(--gold-bright); margin: 8px 0 0; }
 
 /* Listen */
 .segmented { display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px; margin-bottom: 14px; }

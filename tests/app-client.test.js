@@ -28,6 +28,7 @@ const coreSandbox = loadModule('client.js');
 const {
   PlayerEngine, ViewRouter, searchCatalog, mergeVideos, toggleId,
   splashMode, buildInvitePayload, submitInvite,
+  chapterAccess, buildAudiobookQueue, submitUnlockCode,
   findById, checkinFor, dateKeyOf, withCheckin, checkinMonthDays,
   withVisitDay, kintsugiVeins, kintsugiLine, roadProgress, buildDovePayload,
   flipDirection
@@ -68,13 +69,18 @@ class FakeAudio {
 }
 
 test('data module carries the full faithful catalog', () => {
-  assert.equal(DATA.books.length, 4);
+  assert.equal(DATA.books.length, 5);
   assert.equal(DATA.tracks.length, 10);
   assert.ok(DATA.chapters.length >= 8);
   assert.equal(DATA.invite.types.length, 6);
   for (const book of DATA.books) {
-    assert.ok(book.title && book.description && book.cover && book.buyUrl.startsWith('https://'), book.id);
+    assert.ok(book.title && book.description && book.cover, book.id);
     assert.ok(!('price' in book), 'no invented prices');
+    if (book.comingSoon) {
+      assert.ok(!book.buyUrl, book.id + ' is coming soon and sells nothing yet');
+    } else {
+      assert.ok(book.buyUrl.startsWith('https://'), book.id);
+    }
   }
   for (const track of DATA.tracks) {
     assert.ok(track.title && track.cover, track.id);
@@ -632,4 +638,115 @@ test('release the red: prompts exist and typed words are never stored', () => {
   assert.ok(!/store\.set|store\.setJSON|localStorage|sessionStorage/.test(region),
     'the release flow must never write the typed text to storage');
   assert.ok(region.includes('SIG.release.privacyLine'), 'the screen states the privacy line from data');
+});
+
+/* ---------------- Dear Me audiobook pre-release ---------------- */
+
+test('Dear Me is book five, marked coming soon, with no price on the book', () => {
+  const dearMe = DATA.books[DATA.books.length - 1];
+  assert.equal(dearMe.id, 'dear-me');
+  assert.equal(dearMe.number, '05');
+  assert.equal(dearMe.comingSoon, true);
+  assert.match(dearMe.cover, /^\.\.\//, 'cover is a local dist path');
+  const booksStat = DATA.profile.stats.find((s) => s.label === 'Books');
+  assert.equal(booksStat.value, '05', 'the profile stat counts the new book');
+});
+
+test('audiobook data is the pre-release shape Paul approved', () => {
+  const ab = DATA.audiobook;
+  assert.equal(ab.bookId, 'dear-me');
+  assert.equal(ab.preOrderUrl, 'https://buy.stripe.com/7sYaEZ4xrehOd5ldVZ3gk05');
+  assert.equal(ab.preOrderLabel, 'Pre-order the audiobook — $21');
+  assert.equal(ab.priceLine, 'Introduction — free to listen. The full audiobook is $21.');
+  assert.equal(ab.disclosure, 'Narrated by an AI voice, Warm Female.');
+  assert.equal(ab.endpoint, '/api/audiobook-unlock');
+  assert.deepEqual(JSON.parse(JSON.stringify(ab.chapters.map((c) => c.label))),
+    ['Introduction', 'Chapter One', 'Chapter Two', 'Chapter Three', 'Chapter Four', 'Chapter Five', 'Conclusion']);
+  assert.deepEqual(JSON.parse(JSON.stringify(ab.chapters.map((c) => c.title))),
+    ['Introduction', 'The Parent I Became', 'When Correction Becomes Abuse',
+      'How Parents Shape Sibling Relationships', 'Making Home a Safe Place',
+      'When Children Carry Adult Responsibilities', 'Dear Me, It Can Change with Me']);
+  /* Chapters only: no opening track anywhere in the list. */
+  assert.ok(!ab.chapters.some((c) => /opening/i.test(c.id + ' ' + c.title + ' ' + (c.audio || ''))));
+  const free = ab.chapters.filter((c) => c.free);
+  assert.equal(free.length, 1, 'exactly one free chapter');
+  assert.equal(free[0].id, 'introduction', 'the free chapter is the Introduction');
+  const withAudio = ab.chapters.filter((c) => c.audio);
+  assert.deepEqual(JSON.parse(JSON.stringify(withAudio.map((c) => c.id))), ['introduction', 'chapter-one', 'chapter-two']);
+  for (const chapter of withAudio) {
+    assert.match(chapter.audio, /^\.\.\//, chapter.id + ' audio is a local dist path');
+    assert.ok(chapter.duration > 30, chapter.id + ' carries a measured duration');
+  }
+});
+
+test('chapter access: free plays, locked waits, unfinished is coming', () => {
+  const intro = DATA.audiobook.chapters[0];
+  const one = DATA.audiobook.chapters[1];
+  const three = DATA.audiobook.chapters[3];
+  assert.equal(chapterAccess(intro, false), 'play', 'the Introduction is free without a code');
+  assert.equal(chapterAccess(intro, true), 'play');
+  assert.equal(chapterAccess(one, false), 'locked', 'a finished chapter needs the unlock');
+  assert.equal(chapterAccess(one, true), 'play', 'the unlock opens finished chapters');
+  assert.equal(chapterAccess(three, true), 'coming', 'an unlocked but unfinished chapter is still coming');
+  assert.equal(chapterAccess(three, false), 'locked');
+  assert.equal(chapterAccess(null, true), 'coming');
+});
+
+test('the audiobook queue is the finished chapters in book order', () => {
+  const queue = buildAudiobookQueue(DATA);
+  assert.deepEqual(JSON.parse(JSON.stringify(queue.map((t) => t.chapterId))), ['introduction', 'chapter-one', 'chapter-two']);
+  assert.equal(queue[0].title, 'Introduction');
+  assert.equal(queue[1].title, 'Chapter One: The Parent I Became');
+  assert.equal(queue[1].artist, 'Carine Sanadina');
+  assert.equal(queue[1].cover, findById(DATA.books, 'dear-me').cover);
+  /* The queue drives the shared engine like any other track list. */
+  const audio = new FakeAudio();
+  const engine = new PlayerEngine({ tracks: DATA.tracks, audio });
+  engine.select(0);
+  assert.equal(engine.current().id, 'consolation');
+  engine.setQueue(queue);
+  assert.equal(engine.current(), null, 'a queue swap clears the old selection');
+  assert.equal(engine.select(1), true);
+  assert.equal(audio.src, queue[1].audio);
+  assert.equal(engine.current().id, 'dear-me-chapter-one');
+  engine.setQueue(DATA.tracks);
+  engine.select(0);
+  assert.equal(engine.current().id, 'consolation', 'the music queue restores cleanly');
+});
+
+test('unlock code posts to the endpoint and failure stays honest', async () => {
+  let seenUrl = '';
+  let seenBody = null;
+  const okFetch = (url, init) => {
+    seenUrl = url;
+    seenBody = JSON.parse(init.body);
+    return Promise.resolve({ ok: true, status: 200 });
+  };
+  const ok = await submitUnlockCode('DM-1', okFetch, '/api/audiobook-unlock');
+  assert.equal(ok.ok, true);
+  assert.equal(seenUrl, '/api/audiobook-unlock');
+  assert.deepEqual(seenBody, { code: 'DM-1' });
+
+  const wrongFetch = () => Promise.resolve({
+    ok: false, status: 401,
+    json: () => Promise.resolve({ error: 'That code did not work. Check the code and try again.' })
+  });
+  const wrong = await submitUnlockCode('NOPE', wrongFetch, '/api/audiobook-unlock');
+  assert.equal(wrong.ok, false);
+  assert.equal(wrong.status, 401);
+  assert.match(wrong.error, /did not work/, 'the server plain message reaches the UI');
+
+  const offline = await submitUnlockCode('DM-1', () => Promise.reject(new Error('offline')), '/api/audiobook-unlock');
+  assert.equal(offline.ok, false);
+  const noFetch = await submitUnlockCode('DM-1', null, '/api/audiobook-unlock');
+  assert.equal(noFetch.ok, false);
+});
+
+test('the audiobook panel lives in the book detail, nowhere else', () => {
+  const clientSrc = readFileSync(join(appDir, 'client.js'), 'utf8');
+  assert.ok(clientSrc.includes('buildAudiobookPanel'), 'the panel builder exists');
+  assert.ok(clientSrc.includes('book.id === DATA.audiobook.bookId'), 'the panel is gated on the Dear Me book');
+  assert.ok(!clientSrc.includes('00-Opening'), 'the opening file is never referenced');
+  const dataSrc = readFileSync(join(appDir, 'data.js'), 'utf8');
+  assert.ok(!dataSrc.includes('00-Opening'), 'the opening file is not in the data either');
 });
