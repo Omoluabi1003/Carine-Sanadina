@@ -473,10 +473,25 @@
         audio: chapter.audio,
         duration: chapter.duration || null,
         description: 'Dear Me audiobook',
-        about: 'From the Dear Me audiobook. Narrated by an AI voice, Warm Female.',
+        about: 'From the Dear Me audiobook.',
         credits: 'Written by Carine Sanadina.'
       };
     });
+  }
+
+  /* What a chapter row's state badge should say for a given engine
+   * state. The chapter that is loaded shows pause while it plays and
+   * play while it is paused, so its button can never look dead; every
+   * other chapter (and any music track) leaves the plain play badge.
+   * Mirrors what the music rows do in renderPlayerMirrors. */
+  function audiobookRowState(chapter, state) {
+    var prefix = chapter && chapter.free ? 'Free · ' : '';
+    var track = state && state.track;
+    var active = !!(chapter && track && track.chapterId === chapter.id);
+    if (!active) return { text: prefix + '▶', active: false, playing: false, loading: false, error: false };
+    if (state.error) return { text: prefix + '!', active: true, playing: false, loading: false, error: true };
+    if (state.loading) return { text: prefix + '…', active: true, playing: false, loading: true, error: false };
+    return { text: prefix + (state.playing ? '❚❚' : '▶'), active: true, playing: !!state.playing, loading: false, error: false };
   }
 
   /* POST an unlock code. Never throws: resolves { ok } so the UI can show
@@ -643,6 +658,7 @@
     submitInvite: submitInvite,
     chapterAccess: chapterAccess,
     buildAudiobookQueue: buildAudiobookQueue,
+    audiobookRowState: audiobookRowState,
     submitUnlockCode: submitUnlockCode,
     findById: findById,
     checkinFor: checkinFor,
@@ -1204,7 +1220,32 @@
     });
   }
 
+  /* Keep the audiobook chapter rows honest about playback: the row
+   * for the loaded chapter shows the pause badge while it plays (and
+   * the row lights up), exactly like the music rows below. Without
+   * this the chapter button kept its play badge forever and looked
+   * non-responsive while the audio played. */
+  function syncAudiobookRows(state, root) {
+    if (!DATA.audiobook) return;
+    $$('.ab-row', root).forEach(function (row) {
+      var chapterId = row.dataset.chapterId;
+      if (!chapterId) return;
+      var chapter = findById(DATA.audiobook.chapters, chapterId);
+      if (!chapter) return;
+      var rs = audiobookRowState(chapter, state);
+      var badge = row.querySelector('.ab-state');
+      if (badge) {
+        badge.textContent = rs.text;
+        badge.classList.toggle('is-loading', rs.loading);
+      }
+      row.classList.toggle('is-active', rs.active);
+      row.classList.toggle('is-error', rs.error);
+      row.setAttribute('aria-label', (rs.active && (rs.playing || rs.loading) ? 'Pause ' : 'Play ') + chapter.label + (chapter.free ? ', free' : ''));
+    });
+  }
+
   function renderPlayerMirrors(state) {
+    syncAudiobookRows(state);
     var track = state.track;
     if (!track) { mini.hidden = true; appRoot.classList.remove('has-mini'); return; }
     mini.hidden = false;
@@ -1721,6 +1762,7 @@
     if (chapter.duration) row.appendChild(el('span', 'ab-dur', fmt(chapter.duration)));
     if (access === 'play') {
       row.classList.add('pressable');
+      row.dataset.chapterId = chapter.id;
       row.setAttribute('role', 'button');
       row.setAttribute('tabindex', '0');
       row.setAttribute('aria-label', 'Play ' + chapter.label + (chapter.free ? ', free' : ''));
@@ -1746,11 +1788,14 @@
       panel.appendChild(el('h3', 'ab-heading', ab.heading));
       panel.appendChild(el('p', 'ab-line', ab.statusLine));
       panel.appendChild(el('p', 'ab-line ab-price', ab.priceLine));
-      panel.appendChild(el('p', 'ab-disclosure', ab.disclosure));
       if (unlocked) panel.appendChild(el('p', 'ab-line ab-unlocked', ab.unlockedLine));
       var list = el('div', 'ab-list');
       ab.chapters.forEach(function (chapter) { list.appendChild(audiobookChapterRow(chapter, unlocked)); });
       panel.appendChild(list);
+      /* Scoped to the panel: at build time the rows are not in the
+       * document yet, so a document-wide query would miss them and a
+       * chapter already playing would show a dead play badge. */
+      syncAudiobookRows(engine.state(), panel);
       if (unlocked) return;
 
       var buy = el('a', 'btn btn-primary btn-block ab-buy', ab.preOrderLabel);
