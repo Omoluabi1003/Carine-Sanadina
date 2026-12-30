@@ -1008,7 +1008,7 @@
       window.navigator.share({
         title: detailShare.title,
         text: detailShare.text || '',
-        url: window.location.href
+        url: detailShare.url || window.location.href
       }).catch(function () {});
     } catch (e) {}
   });
@@ -1874,7 +1874,18 @@
     doveBtn.addEventListener('click', function () { openDove({ kind: 'book', id: book.id }); });
     wrap.appendChild(doveBtn);
     wrap.appendChild(pageNavRow('book', DATA.books.indexOf(book), DATA.books.length));
-    openDetail(wrap, { title: book.title, text: book.description },
+    /* The Dear Me page shares the audiobook share page, so the shared
+     * link lands on a page whose meta tags show the cover card. The
+     * title, description and link stay in their own share fields. */
+    var shareData = { title: book.title, text: book.description };
+    if (DATA.audiobook && book.id === DATA.audiobook.bookId && DATA.audiobook.shareUrl) {
+      shareData = {
+        title: DATA.audiobook.shareTitle,
+        text: DATA.audiobook.shareText,
+        url: DATA.audiobook.shareUrl
+      };
+    }
+    openDetail(wrap, shareData,
       { nav: { kind: 'book', index: DATA.books.indexOf(book) } });
   }
 
@@ -2931,7 +2942,7 @@
     }
     function refreshLinks() {
       var payload = currentPayload();
-      waLink.href = 'https://wa.me/?text=' + encodeURIComponent(payload.text + ' ' + payload.url);
+      waLink.href = 'https://wa.me/?text=' + encodeURIComponent(payload.text + '\n' + payload.url);
     }
     if (shareBtn) {
       shareBtn.addEventListener('click', function () {
@@ -2944,7 +2955,7 @@
     }
     copyBtn.addEventListener('click', function () {
       var payload = currentPayload();
-      var text = payload.text + ' ' + payload.url;
+      var text = payload.text + '\n' + payload.url;
       var done = function () { copyBtn.textContent = SIG.dove.copiedLabel; };
       if (window.navigator.clipboard && window.navigator.clipboard.writeText) {
         window.navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });

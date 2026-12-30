@@ -87,7 +87,12 @@ for (const file of ['manifest.json', 'sw.js']) {
   writeFileSync(join(dist, file), replaceAppShellAssetReferences(contents, assetMap));
 }
 
-for (const file of ['sitemap.xml', 'robots.txt']) {
+/* dear-me-audiobook.html is the Dear Me audiobook share page: a static
+ * page whose Open Graph and Twitter meta tags give a shared link a
+ * visual card (the 3-D cover, title and description). It is copied
+ * as-is, like the sitemap and robots files, so its meta tags reach
+ * dist untouched. */
+for (const file of ['sitemap.xml', 'robots.txt', 'dear-me-audiobook.html']) {
   const sourceFile = join(root, file);
 
   if (existsSync(sourceFile)) {
