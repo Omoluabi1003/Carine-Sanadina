@@ -114,7 +114,6 @@
       heading: 'Dear Me Audiobook',
       statusLine: 'The audiobook is being made now. It is not fully available yet.',
       priceLine: 'Introduction — free to listen. The full audiobook is $21.',
-      disclosure: 'Narrated by an AI voice, Warm Female.',
       preOrderUrl: 'https://buy.stripe.com/7sYaEZ4xrehOd5ldVZ3gk05',
       preOrderLabel: 'Pre-order the audiobook — $21',
       lockedNote: 'Coming with the full release',

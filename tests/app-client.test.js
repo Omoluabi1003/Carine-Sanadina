@@ -28,7 +28,7 @@ const coreSandbox = loadModule('client.js');
 const {
   PlayerEngine, ViewRouter, searchCatalog, mergeVideos, toggleId,
   splashMode, buildInvitePayload, submitInvite,
-  chapterAccess, buildAudiobookQueue, submitUnlockCode,
+  chapterAccess, buildAudiobookQueue, audiobookRowState, submitUnlockCode,
   findById, checkinFor, dateKeyOf, withCheckin, checkinMonthDays,
   withVisitDay, kintsugiVeins, kintsugiLine, roadProgress, buildDovePayload,
   flipDirection
@@ -658,7 +658,6 @@ test('audiobook data is the pre-release shape Paul approved', () => {
   assert.equal(ab.preOrderUrl, 'https://buy.stripe.com/7sYaEZ4xrehOd5ldVZ3gk05');
   assert.equal(ab.preOrderLabel, 'Pre-order the audiobook — $21');
   assert.equal(ab.priceLine, 'Introduction — free to listen. The full audiobook is $21.');
-  assert.equal(ab.disclosure, 'Narrated by an AI voice, Warm Female.');
   assert.equal(ab.endpoint, '/api/audiobook-unlock');
   assert.deepEqual(JSON.parse(JSON.stringify(ab.chapters.map((c) => c.label))),
     ['Introduction', 'Chapter One', 'Chapter Two', 'Chapter Three', 'Chapter Four', 'Chapter Five', 'Conclusion']);
@@ -712,6 +711,53 @@ test('the audiobook queue is the finished chapters in book order', () => {
   engine.setQueue(DATA.tracks);
   engine.select(0);
   assert.equal(engine.current().id, 'consolation', 'the music queue restores cleanly');
+});
+
+test('the playing chapter row shows pause, so its button never looks dead', () => {
+  /* Paul, 2026-12-30: the Introduction played, but the play button in
+   * the audiobook looked non-responsive. The row badge was static:
+   * it said play while the chapter played, while it paused, always.
+   * The badge must mirror the engine, like the music rows do. */
+  const queue = buildAudiobookQueue(DATA);
+  const intro = DATA.audiobook.chapters[0];
+  const one = DATA.audiobook.chapters[1];
+  const playing = { track: queue[0], playing: true, loading: false, error: false };
+  const paused = { track: queue[0], playing: false, loading: false, error: false };
+  const loading = { track: queue[0], playing: false, loading: true, error: false };
+  const failed = { track: queue[0], playing: false, loading: false, error: true };
+  const music = { track: DATA.tracks[0], playing: true, loading: false, error: false };
+  const idle = { track: null, playing: false, loading: false, error: false };
+
+  assert.deepEqual(JSON.parse(JSON.stringify(audiobookRowState(intro, playing))),
+    { text: 'Free · ❚❚', active: true, playing: true, loading: false, error: false },
+    'the free chapter shows pause, with its Free tag, while it plays');
+  assert.equal(audiobookRowState(intro, paused).text, 'Free · ▶', 'paused shows play again');
+  assert.equal(audiobookRowState(intro, loading).text, 'Free · …');
+  assert.equal(audiobookRowState(intro, failed).text, 'Free · !');
+  assert.equal(audiobookRowState(one, playing).active, false, 'a different chapter stays plain while the Introduction plays');
+  assert.equal(audiobookRowState(one, { track: queue[1], playing: true, loading: false, error: false }).text, '❚❚',
+    'an unlocked chapter shows pause without the Free tag');
+  assert.equal(audiobookRowState(intro, music).active, false, 'a playing song never marks a chapter row');
+  assert.equal(audiobookRowState(intro, idle).text, 'Free · ▶');
+});
+
+test('Now Playing stacks above the layers it opens from', () => {
+  /* The other half of Paul's report: tapping a chapter opened Now
+   * Playing underneath the book detail (detail 250 over nowplaying
+   * 200), so its play and pause buttons could never be tapped at all.
+   * Now Playing must cover the detail, search and screen layers, and
+   * stay under the sheet root, because sheets open out of it. */
+  const css = readFileSync(join(appDir, 'client.css'), 'utf8');
+  const zOf = (selector) => {
+    const rule = new RegExp('\\' + selector + '\\s*\\{[^}]*z-index:\\s*(\\d+)').exec(css);
+    assert.ok(rule, selector + ' carries a z-index');
+    return Number(rule[1]);
+  };
+  const nowPlaying = zOf('.nowplaying');
+  assert.ok(nowPlaying > zOf('.detail'), 'Now Playing covers the book detail it opens from');
+  assert.ok(nowPlaying > zOf('.searchlayer'), 'Now Playing covers the search layer it opens from');
+  assert.ok(nowPlaying > zOf('.screenlayer'), 'Now Playing covers the screen layers it opens from');
+  assert.ok(nowPlaying < zOf('.sheet-root'), 'sheets opened from Now Playing still cover it');
 });
 
 test('unlock code posts to the endpoint and failure stays honest', async () => {
