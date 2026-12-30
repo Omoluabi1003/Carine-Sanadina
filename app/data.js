@@ -3,7 +3,9 @@
  * content (index.html sections, script.js CARINE_MUSIC_PLAYLIST and guide
  * knowledge base, content-platform.js catalog, content-reflections.js and
  * the English reflection strings in script.js). Nothing is invented:
- * no prices exist in the site data, so none appear here.
+ * no prices exist in the site data, so no book carries one. The single
+ * price in this module is the one Paul set himself for the Dear Me
+ * audiobook pre-order, and it lives only in the audiobook block below.
  * Media paths are LOCAL (audit Blocker B): audio and covers ship in the
  * site's own dist (see scripts/build.js staticRootAssets) instead of
  * streaming from raw.githubusercontent.com. */
@@ -23,7 +25,7 @@
       portraitAlt: 'Carine Sanadina official portrait',
       caption: 'Official portrait of Carine Sanadina — healing-centered stories with courage, faith, and restoration.',
       stats: [
-        { value: '04', label: 'Books' },
+        { value: '05', label: 'Books' },
         { value: '10', label: 'Songs' },
         { value: '10', label: 'Chapters' }
       ],
@@ -81,8 +83,60 @@
         buyLabel: 'Buy on Amazon',
         isbn: '9798191517889',
         themes: ['healing', 'restoration', 'starting_over', 'hope']
+      },
+      {
+        id: 'dear-me',
+        number: '05',
+        title: 'Dear Me: Breaking the Cycle of Hurt in the Way We Raise Our Children',
+        shortTitle: 'Dear Me',
+        description: 'Carine’s newest book, written as an honest letter to herself and to every parent. Dear Me looks at how the way we were raised can follow us into the way we raise our own children, and how that cycle can change, starting with one parent who decides it ends with them.',
+        cover: RAW + 'Dear-Me-Cover.png',
+        coverClass: 'cover-full',
+        comingSoon: true,
+        buyUrl: '',
+        buyLabel: '',
+        isbn: '',
+        themes: ['parenting', 'healing', 'family', 'starting_over']
       }
     ],
+
+    /* Dear Me audiobook, sold as a pre-release inside this app only.
+     * The Introduction is free for everyone. Every other chapter unlocks
+     * with a personal code, checked on the server by /api/audiobook-unlock
+     * against hashed codes (never plaintext, never in this file). Chapters
+     * with no audio path yet are still being made; their files drop in by
+     * adding the MP3 at the repo root (or its base64 text form, the way
+     * the first three chapters travel), listing it in build.js
+     * staticRootAssets and its decode list, and filling in the path and
+     * duration here. */
+    audiobook: {
+      bookId: 'dear-me',
+      heading: 'Dear Me Audiobook',
+      statusLine: 'The audiobook is being made now. It is not fully available yet.',
+      priceLine: 'Introduction — free to listen. The full audiobook is $21.',
+      disclosure: 'Narrated by an AI voice, Warm Female.',
+      preOrderUrl: 'https://buy.stripe.com/7sYaEZ4xrehOd5ldVZ3gk05',
+      preOrderLabel: 'Pre-order the audiobook — $21',
+      lockedNote: 'Coming with the full release',
+      unlockedLine: 'Your code unlocked the full audiobook. Each chapter plays here as soon as it is finished.',
+      codeLabel: 'Have a code? Enter it here',
+      codePlaceholder: 'Your personal code',
+      unlockLabel: 'Unlock',
+      unlockingLabel: 'Checking…',
+      wrongCode: 'That code did not work. Check the code and try again.',
+      checkError: 'We could not check your code just now. Please try again.',
+      endpoint: '/api/audiobook-unlock',
+      unlockKey: 'carine-app-audiobook-dear-me',
+      chapters: [
+        { id: 'introduction', label: 'Introduction', title: 'Introduction', free: true, audio: RAW + 'Dear-Me-Introduction.mp3', duration: 482.33 },
+        { id: 'chapter-one', label: 'Chapter One', title: 'The Parent I Became', audio: RAW + 'Dear-Me-Chapter-One-The-Parent-I-Became.mp3', duration: 1759.21 },
+        { id: 'chapter-two', label: 'Chapter Two', title: 'When Correction Becomes Abuse', audio: RAW + 'Dear-Me-Chapter-Two-When-Correction-Becomes-Abuse.mp3', duration: 2123.40 },
+        { id: 'chapter-three', label: 'Chapter Three', title: 'How Parents Shape Sibling Relationships', audio: '', duration: null },
+        { id: 'chapter-four', label: 'Chapter Four', title: 'Making Home a Safe Place', audio: '', duration: null },
+        { id: 'chapter-five', label: 'Chapter Five', title: 'When Children Carry Adult Responsibilities', audio: '', duration: null },
+        { id: 'conclusion', label: 'Conclusion', title: 'Dear Me, It Can Change with Me', audio: '', duration: null }
+      ]
+    },
 
     tracks: [
       {

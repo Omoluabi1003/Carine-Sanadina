@@ -222,6 +222,19 @@
     if (opts.autoplay !== false) this.playAudio(); else this.emit();
     return true;
   };
+  /* Swap the queue the engine plays from (the music catalog, or the
+   * Dear Me audiobook chapters). The current selection is cleared so no
+   * index can point into the wrong list; callers select right after. */
+  PlayerEngine.prototype.setQueue = function (tracks) {
+    this.tracks = tracks || [];
+    this.index = -1;
+    this.order = null;
+    this._plannedOrder = null;
+    this.error = false;
+    this.loading = false;
+    this.emit();
+    return this.tracks.length;
+  };
   PlayerEngine.prototype.restore = function (index, position) {
     if (index < 0 || index >= this.tracks.length) return false;
     var track = this.tracks[index];
@@ -433,6 +446,69 @@
     });
   }
 
+  /* ---------------- Core: Dear Me audiobook (DOM-free, testable) ----------------
+   * Pre-release rules, kept pure so the tests can pin them: the
+   * Introduction is free for everyone; a chapter with no audio yet is
+   * still being made; every other chapter needs the buyer's unlock. */
+
+  function chapterAccess(chapter, unlocked) {
+    if (!chapter) return 'coming';
+    if (chapter.free) return chapter.audio ? 'play' : 'coming';
+    if (!unlocked) return 'locked';
+    return chapter.audio ? 'play' : 'coming';
+  }
+
+  /* The playable chapters as player tracks, in book order. The cover is
+   * the book's own cover, and the artist line is hers. */
+  function buildAudiobookQueue(data) {
+    var book = data ? findById(data.books, data.audiobook ? data.audiobook.bookId : '') : null;
+    var chapters = (data && data.audiobook && data.audiobook.chapters) || [];
+    return chapters.filter(function (chapter) { return !!chapter.audio; }).map(function (chapter) {
+      return {
+        id: 'dear-me-' + chapter.id,
+        chapterId: chapter.id,
+        title: chapter.label === chapter.title ? chapter.title : chapter.label + ': ' + chapter.title,
+        artist: 'Carine Sanadina',
+        cover: book ? book.cover : '',
+        audio: chapter.audio,
+        duration: chapter.duration || null,
+        description: 'Dear Me audiobook',
+        about: 'From the Dear Me audiobook. Narrated by an AI voice, Warm Female.',
+        credits: 'Written by Carine Sanadina.'
+      };
+    });
+  }
+
+  /* POST an unlock code. Never throws: resolves { ok } so the UI can show
+   * the server's plain message on failure, the same shape as submitInvite. */
+  function submitUnlockCode(code, fetchFn, endpoint) {
+    if (typeof fetchFn !== 'function') return Promise.resolve({ ok: false, error: 'unavailable' });
+    var attempt;
+    try {
+      attempt = fetchFn(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: String(code == null ? '' : code) })
+      });
+    } catch (e) {
+      return Promise.resolve({ ok: false, error: 'network' });
+    }
+    return Promise.resolve(attempt).then(function (response) {
+      if (response && response.ok) return { ok: true };
+      var status = response ? response.status : 0;
+      if (response && typeof response.json === 'function') {
+        return Promise.resolve(response.json()).then(function (body) {
+          return { ok: false, error: (body && body.error) || 'rejected', status: status };
+        }, function () {
+          return { ok: false, error: 'rejected', status: status };
+        });
+      }
+      return { ok: false, error: 'rejected', status: status };
+    }, function () {
+      return { ok: false, error: 'network' };
+    });
+  }
+
   /* ---------------- Core: signature-set logic (DOM-free, testable) ----------------
    * The features that could only be Carine's: the Is It Red? check-in,
    * the Road to Sunshine, Release the Red, the Kintsugi Heart and
@@ -565,6 +641,9 @@
     splashMode: splashMode,
     buildInvitePayload: buildInvitePayload,
     submitInvite: submitInvite,
+    chapterAccess: chapterAccess,
+    buildAudiobookQueue: buildAudiobookQueue,
+    submitUnlockCode: submitUnlockCode,
     findById: findById,
     checkinFor: checkinFor,
     dateKeyOf: dateKeyOf,
@@ -1198,6 +1277,9 @@
   var lastSaveAt = 0;
   function persistPlayback(state, force) {
     if (!state.track) return;
+    /* Only music positions are restored on the next visit; an audiobook
+     * chapter index would point at the wrong song in the music queue. */
+    if (!DATA.tracks.some(function (t) { return t.id === state.track.id; })) return;
     var now = Date.now();
     if (!force && now - lastSaveAt < 4000) return;
     lastSaveAt = now;
@@ -1364,6 +1446,7 @@
     row.append(img, main, dur, fav, state);
     function activate() {
       vibrate();
+      if (engine.tracks !== DATA.tracks) engine.setQueue(DATA.tracks);
       var st = engine.state();
       if (st.track && st.track.id === track.id) {
         if (st.error) { engine.retry(); return; }
@@ -1514,7 +1597,7 @@
     renderContinueRow(engine.state());
 
     var tiles = el('div', 'tiles');
-    [['books', '▤', 'Books', 'Four books, one testimony'], ['listen', '♪', 'Listen', 'Ten tracks'], ['story', '♥', 'Story', 'Chapters & reflections'], ['invite', '✉', 'Invite', 'Speaking & media']].forEach(function (t) {
+    [['books', '▤', 'Books', 'Five books, one testimony'], ['listen', '♪', 'Listen', 'Ten tracks'], ['story', '♥', 'Story', 'Chapters & reflections'], ['invite', '✉', 'Invite', 'Speaking & media']].forEach(function (t) {
       var tile = el('button', 'tile pressable');
       tile.type = 'button';
       var ico = el('span', 'tile-ico', t[1]);
@@ -1550,8 +1633,10 @@
       var card = el('button', 'shelf-book pressable');
       card.type = 'button';
       var img = el('img'); img.src = book.cover; img.alt = book.shortTitle + ' cover'; img.loading = 'lazy';
+      if (book.coverClass) img.classList.add(book.coverClass);
       var label = el('span', '', book.shortTitle);
       card.append(img, label);
+      if (book.comingSoon) card.appendChild(el('span', 'shelf-soon', 'Coming Soon'));
       card.addEventListener('click', function () {
         if (Date.now() < swipeSuppressUntil) return;   /* it was a swipe, not a tap */
         openBookDetail(book);
@@ -1599,17 +1684,143 @@
     refreshSignatureUI();
   }
 
+  /* ---------------- Dear Me audiobook panel (in the book detail) ----------------
+   * The Introduction plays free. Every other finished chapter needs the
+   * buyer's personal code, checked on the server by /api/audiobook-unlock;
+   * a good code is remembered on this device only. Chapters still being
+   * made are listed but cannot play yet, and the panel says so plainly. */
+
+  function audiobookUnlocked() {
+    return store.get(DATA.audiobook.unlockKey) === '1';
+  }
+
+  function playAudiobookChapter(chapter) {
+    var queue = buildAudiobookQueue(DATA);
+    var pos = -1;
+    queue.forEach(function (track, i) { if (track.chapterId === chapter.id) pos = i; });
+    if (pos === -1) return;
+    vibrate();
+    var st = engine.state();
+    if (st.track && st.track.id === queue[pos].id) {
+      if (st.error) { engine.retry(); return; }
+      engine.toggle();
+      openNowPlaying();
+      return;
+    }
+    engine.setQueue(queue);
+    engine.select(pos);
+    openNowPlaying();
+  }
+
+  function audiobookChapterRow(chapter, unlocked) {
+    var access = chapterAccess(chapter, unlocked);
+    var row = el('div', 'ab-row');
+    var main = el('span', 'ab-main');
+    main.append(el('span', 'ab-label', chapter.label), el('span', 'ab-title', chapter.title));
+    row.appendChild(main);
+    if (chapter.duration) row.appendChild(el('span', 'ab-dur', fmt(chapter.duration)));
+    if (access === 'play') {
+      row.classList.add('pressable');
+      row.setAttribute('role', 'button');
+      row.setAttribute('tabindex', '0');
+      row.setAttribute('aria-label', 'Play ' + chapter.label + (chapter.free ? ', free' : ''));
+      row.appendChild(el('span', 'ab-state', chapter.free ? 'Free · ▶' : '▶'));
+      var activate = function () { playAudiobookChapter(chapter); };
+      row.addEventListener('click', activate);
+      row.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(); }
+      });
+    } else {
+      row.appendChild(el('span', 'ab-state ab-locked',
+        access === 'locked' ? 'Locked · ' + DATA.audiobook.lockedNote : DATA.audiobook.lockedNote));
+    }
+    return row;
+  }
+
+  function buildAudiobookPanel(book) {
+    var ab = DATA.audiobook;
+    var panel = el('section', 'audiobook-panel');
+    function render() {
+      panel.replaceChildren();
+      var unlocked = audiobookUnlocked();
+      panel.appendChild(el('h3', 'ab-heading', ab.heading));
+      panel.appendChild(el('p', 'ab-line', ab.statusLine));
+      panel.appendChild(el('p', 'ab-line ab-price', ab.priceLine));
+      panel.appendChild(el('p', 'ab-disclosure', ab.disclosure));
+      if (unlocked) panel.appendChild(el('p', 'ab-line ab-unlocked', ab.unlockedLine));
+      var list = el('div', 'ab-list');
+      ab.chapters.forEach(function (chapter) { list.appendChild(audiobookChapterRow(chapter, unlocked)); });
+      panel.appendChild(list);
+      if (unlocked) return;
+
+      var buy = el('a', 'btn btn-primary btn-block ab-buy', ab.preOrderLabel);
+      buy.href = ab.preOrderUrl; buy.target = '_blank'; buy.rel = 'noopener noreferrer';
+      panel.appendChild(buy);
+
+      var status = el('p', 'ab-status', '');
+      var input = el('input', 'ab-code-input');
+      input.type = 'text';
+      input.placeholder = ab.codePlaceholder;
+      input.setAttribute('aria-label', ab.codeLabel);
+      input.setAttribute('autocomplete', 'off');
+      var unlockBtn = el('button', 'btn ab-unlock-btn', ab.unlockLabel);
+      unlockBtn.type = 'button';
+      var submit = function () {
+        var code = input.value.trim();
+        if (!code) { status.textContent = ab.wrongCode; return; }
+        unlockBtn.disabled = true;
+        unlockBtn.textContent = ab.unlockingLabel;
+        status.textContent = '';
+        submitUnlockCode(code, typeof window.fetch === 'function' ? window.fetch.bind(window) : null, ab.endpoint)
+          .then(function (result) {
+            unlockBtn.disabled = false;
+            unlockBtn.textContent = ab.unlockLabel;
+            if (result.ok) {
+              store.set(ab.unlockKey, '1');
+              render();
+              return;
+            }
+            var message = ab.wrongCode;
+            if (!result.status) message = ab.checkError;
+            else if (result.status !== 401 && result.error && result.error !== 'rejected') message = result.error;
+            status.textContent = message;
+          });
+      };
+      unlockBtn.addEventListener('click', submit);
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); submit(); }
+      });
+      var codeLabel = el('label', 'ab-code-label', ab.codeLabel);
+      codeLabel.appendChild(input);
+      var form = el('div', 'ab-code');
+      form.append(codeLabel, unlockBtn);
+      panel.append(form, status);
+    }
+    render();
+    return panel;
+  }
+
   /* ---------------- Books: floating cards + full detail screen ---------------- */
 
   function openBookDetail(book) {
     var wrap = el('div', 'detail-content');
     var meta = el('p', 'sheet-meta', 'Book ' + book.number + (book.isbn ? ' · ISBN ' + book.isbn : ''));
     var img = el('img', 'detail-cover'); img.src = book.cover; img.alt = book.shortTitle + ' cover';
+    if (book.coverClass) img.classList.add(book.coverClass);
     var title = el('h2', '', book.title);
     var desc = el('p', '', book.description);
-    var buy = el('a', 'btn btn-primary btn-block', book.buyLabel);
-    buy.href = book.buyUrl; buy.target = '_blank'; buy.rel = 'noopener noreferrer';
-    wrap.append(meta, img, title, desc, buy);
+    wrap.append(meta, img, title, desc);
+    if (book.comingSoon) {
+      wrap.appendChild(el('p', 'coming-soon-badge', 'Coming Soon'));
+      wrap.appendChild(el('p', 'coming-soon-line', 'This book is not available in the app yet.'));
+    } else {
+      var buy = el('a', 'btn btn-primary btn-block', book.buyLabel);
+      buy.href = book.buyUrl; buy.target = '_blank'; buy.rel = 'noopener noreferrer';
+      wrap.appendChild(buy);
+    }
+    if (DATA.audiobook && book.id === DATA.audiobook.bookId) {
+      wrap.appendChild(buildAudiobookPanel(book));
+    }
     var doveBtn = el('button', 'btn btn-block', SIG.dove.title);
     doveBtn.type = 'button';
     var doveChip = buildDovePhoto('dove-chip');
@@ -1653,9 +1864,11 @@
       card.type = 'button';
       var num = el('span', 'bc-num', 'Book ' + book.number);
       var img = el('img'); img.src = book.cover; img.alt = book.shortTitle + ' cover'; img.loading = 'lazy';
+      if (book.coverClass) img.classList.add(book.coverClass);
       var title = el('h3', 'bc-title', book.title);
       var desc = el('p', 'bc-desc', book.description);
       card.append(num, img, title, desc);
+      if (book.comingSoon) card.appendChild(el('span', 'bc-soon', 'Coming Soon'));
       card.addEventListener('click', function () { vibrate(); openBookDetail(book); });
       grid.appendChild(card);
     });
