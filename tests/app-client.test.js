@@ -678,6 +678,60 @@ test('audiobook data is the pre-release shape Paul approved', () => {
   }
 });
 
+test('audiobook share keeps title, description and link in their own fields', () => {
+  /* Paul's ruling (2026-12-30): separate the description from the
+   * link within the share. The description is words only, never with
+   * the link pasted inside it; the link travels in its own field. */
+  const ab = DATA.audiobook;
+  assert.equal(ab.shareTitle, 'Dear Me Audiobook by Carine Sanadina');
+  assert.equal(ab.shareText, 'Hear the free Introduction and pre-order the full audiobook in Carine Sanadina’s app.');
+  assert.equal(ab.shareUrl, 'https://carine-sanadina.vercel.app/dear-me-audiobook.html');
+  assert.ok(!/https?:\/\//.test(ab.shareText), 'the share description holds no link');
+  assert.ok(!/https?:\/\//.test(ab.shareTitle), 'the share title holds no link');
+});
+
+test('the audiobook share page carries a full visual card and no price', () => {
+  const page = readFileSync(join(__dirname, '..', 'dear-me-audiobook.html'), 'utf8');
+  const title = 'Dear Me Audiobook by Carine Sanadina';
+  const desc = 'Hear the free Introduction and pre-order the full audiobook in Carine Sanadina’s app.';
+  assert.ok(page.includes('<title>' + title + '</title>'), 'page title');
+  assert.ok(page.includes('<meta name="description" content="' + desc + '">'), 'meta description');
+  assert.ok(page.includes('<meta property="og:title" content="' + title + '">'), 'og:title');
+  assert.ok(page.includes('<meta property="og:description" content="' + desc + '">'), 'og:description');
+  assert.ok(page.includes('<meta property="og:image" content="https://carine-sanadina.vercel.app/Dear-Me-Cover.png">'),
+    'og:image is the 3-D cover at an absolute production URL');
+  assert.ok(page.includes('<meta property="og:url" content="https://carine-sanadina.vercel.app/dear-me-audiobook.html">'), 'og:url');
+  assert.ok(page.includes('<meta name="twitter:card" content="summary_large_image">'), 'twitter:card');
+  assert.ok(page.includes('<meta name="twitter:title" content="' + title + '">'), 'twitter:title');
+  assert.ok(page.includes('<meta name="twitter:description" content="' + desc + '">'), 'twitter:description');
+  assert.ok(page.includes('<meta name="twitter:image" content="https://carine-sanadina.vercel.app/Dear-Me-Cover.png">'), 'twitter:image');
+  assert.ok(!desc.includes('http'), 'the card description is words only, no raw URL inside it');
+  assert.ok(!page.includes('$21'), 'no price on the share page or its card');
+  assert.ok(page.includes('href="https://carine-sanadina.vercel.app/#/book/dear-me"'),
+    'the page button deep-links to the Dear Me book page in the app');
+  assert.ok(page.includes('src="Dear-Me-Cover.png"'), 'the page shows the cover itself');
+});
+
+test('the build carries the share page into dist untouched', () => {
+  const build = readFileSync(join(__dirname, '..', 'scripts', 'build.js'), 'utf8');
+  assert.ok(build.includes("'dear-me-audiobook.html'"), 'build.js lists the share page for the dist copy');
+});
+
+test('composed share messages put the link on its own line, last', () => {
+  /* Where the app composes a message itself (WhatsApp link, copied
+   * text), the description comes first and the link follows on its
+   * own line by itself, with nothing after it: never the link pasted
+   * onto the end of the description line. */
+  const client = readFileSync(join(appDir, 'client.js'), 'utf8');
+  assert.ok(!client.includes("payload.text + ' ' + payload.url"), 'no share composition glues the link onto the text line');
+  assert.ok(client.includes("payload.text + '\\n' + payload.url"), 'the WhatsApp and copy compositions use the separated layout');
+  const dove = buildDovePayload(DATA, { line: 'A line', kind: 'book', id: 'dear-me', base: 'https://carine-sanadina.vercel.app' });
+  assert.ok(!dove.text.includes(dove.url), 'the dove text never contains its link');
+  const composed = dove.text + '\n' + dove.url;
+  const lines = composed.split('\n');
+  assert.equal(lines[lines.length - 1], dove.url, 'the link is the last line, alone');
+});
+
 test('chapter access: free plays, locked waits, unfinished is coming', () => {
   const intro = DATA.audiobook.chapters[0];
   const one = DATA.audiobook.chapters[1];
