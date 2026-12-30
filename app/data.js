@@ -116,6 +116,16 @@
       priceLine: 'Introduction — free to listen. The full audiobook is $21.',
       preOrderUrl: 'https://buy.stripe.com/7sYaEZ4xrehOd5ldVZ3gk05',
       preOrderLabel: 'Pre-order the audiobook — $21',
+      /* Share card for the audiobook. The three parts stay separate,
+       * the way Paul asked: the title in the share title, the
+       * description in the share text (words only, never the link),
+       * and the link in the share URL. The URL is the dedicated
+       * share page, whose meta tags carry this same title and
+       * description with the 3-D cover, so a shared link shows a
+       * visual card instead of a bare link. */
+      shareTitle: 'Dear Me Audiobook by Carine Sanadina',
+      shareText: 'Hear the free Introduction and pre-order the full audiobook in Carine Sanadina’s app.',
+      shareUrl: 'https://carine-sanadina.vercel.app/dear-me-audiobook.html',
       lockedNote: 'Coming with the full release',
       unlockedLine: 'Your code unlocked the full audiobook. Each chapter plays here as soon as it is finished.',
       codeLabel: 'Have a code? Enter it here',
