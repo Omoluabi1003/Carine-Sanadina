@@ -368,7 +368,8 @@
       return false;
     };
     (data.books || []).forEach(function (book, i) {
-      if (hit(book.title, book.shortTitle, book.description)) out.books.push({ index: i, item: book });
+      var viaAudiobook = hasAudiobook(data, book) && (q === 'audiobook' || q === 'listen' || hit('audiobook', 'listen to the audiobook'));
+      if (viaAudiobook || hit(book.title, book.shortTitle, book.description)) out.books.push({ index: i, item: book });
     });
     (data.tracks || []).forEach(function (track, i) {
       if (hit(track.title, track.artist, track.genre, track.mood, track.description)) out.tracks.push({ index: i, item: track });
@@ -477,6 +478,58 @@
         credits: 'Written by Carine Sanadina.'
       };
     });
+  }
+
+  /* Data-driven audiobook lookup: a book has an audiobook when its id
+   * matches the audiobook entry in the data. A future book with its own
+   * audiobook entry gets the same badges, strip, Listen section and
+   * Guide treatment with no new client code. */
+  function audiobookForBook(data, book) {
+    if (!data || !data.audiobook || !book) return null;
+    return book.id === data.audiobook.bookId ? data.audiobook : null;
+  }
+  function hasAudiobook(data, book) { return !!audiobookForBook(data, book); }
+  function booksWithAudiobooks(data) {
+    return ((data && data.books) || []).filter(function (book) { return hasAudiobook(data, book); });
+  }
+  function freeChapterForBook(data, book) {
+    var ab = audiobookForBook(data, book);
+    if (!ab) return null;
+    var free = null;
+    (ab.chapters || []).forEach(function (c) { if (c.free && c.audio && !free) free = c; });
+    return free;
+  }
+  function listenButtonLabel(data, book) {
+    var free = freeChapterForBook(data, book);
+    return free ? 'Listen: ' + free.label + ' free' : 'Listen to the audiobook';
+  }
+  function audiobookSummary(data, book, unlocked) {
+    var ab = audiobookForBook(data, book);
+    if (!ab) return null;
+    var finished = (ab.chapters || []).filter(function (c) { return !!c.audio; });
+    var total = finished.reduce(function (sum, c) { return sum + (Number(c.duration) || 0); }, 0);
+    var free = freeChapterForBook(data, book);
+    return {
+      book: book, audiobook: ab, chapterCount: finished.length,
+      totalDuration: Math.round(total * 100) / 100,
+      freeChapter: free,
+      state: unlocked ? 'unlocked' : (free ? 'free' : 'locked'),
+      stateLine: unlocked ? 'Unlocked' : (free ? 'Introduction free' : 'Locked')
+    };
+  }
+  function audiobookBannerKey(data, book) {
+    var ab = audiobookForBook(data, book);
+    return ab ? 'carine-app-audiobook-banner-' + ab.bookId : '';
+  }
+  function shouldShowAudiobookBanner(data, book, dismissedValue) {
+    return hasAudiobook(data, book) && dismissedValue !== '1';
+  }
+  function audiobookGuideText(data) {
+    var books = booksWithAudiobooks(data);
+    if (!books.length) return '';
+    var names = books.map(function (b) { return b.shortTitle || b.title; }).join(', ');
+    var free = freeChapterForBook(data, books[0]);
+    return names + ' is available as an audiobook in this app.' + (free ? ' The ' + free.label + ' is free to listen.' : '') + ' The other chapters unlock with a personal code after pre-order.';
   }
 
   /* What a chapter row's state badge should say for a given engine
@@ -658,6 +711,15 @@
     submitInvite: submitInvite,
     chapterAccess: chapterAccess,
     buildAudiobookQueue: buildAudiobookQueue,
+    audiobookForBook: audiobookForBook,
+    hasAudiobook: hasAudiobook,
+    booksWithAudiobooks: booksWithAudiobooks,
+    freeChapterForBook: freeChapterForBook,
+    listenButtonLabel: listenButtonLabel,
+    audiobookSummary: audiobookSummary,
+    audiobookBannerKey: audiobookBannerKey,
+    shouldShowAudiobookBanner: shouldShowAudiobookBanner,
+    audiobookGuideText: audiobookGuideText,
     audiobookRowState: audiobookRowState,
     submitUnlockCode: submitUnlockCode,
     findById: findById,
@@ -1038,12 +1100,13 @@
   $('[data-search-close]').addEventListener('click', closeSearch);
   searchInput.addEventListener('input', function () { renderSearch(searchInput.value); });
 
-  function searchRow(label, sub, onOpen) {
+  function searchRow(label, sub, onOpen, badgeText) {
     var row = el('button', 'search-row pressable');
     row.type = 'button';
     var main = el('span', 'sr-main');
     main.append(el('span', 'sr-title', label), el('span', 'sr-sub', sub || ''));
     row.appendChild(main);
+    if (badgeText) row.appendChild(el('span', 'audiobook-badge sr-badge', badgeText));
     row.addEventListener('click', onOpen);
     return row;
   }
@@ -1064,7 +1127,7 @@
       results.books.forEach(function (r) {
         searchResults.appendChild(searchRow(r.item.shortTitle, 'Book ' + r.item.number, function () {
           closeSearch(); openBookDetail(r.item);
-        }));
+        }, hasAudiobook(DATA, r.item) ? '🎧 Audiobook' : ''));
       });
     }
     if (results.tracks.length) {
@@ -1600,6 +1663,10 @@
     head.append(el('h1', 'profile-name', DATA.profile.name), el('p', 'profile-role', DATA.profile.role));
     frag.appendChild(head);
     frag.appendChild(el('h2', 'hero-heading', DATA.profile.heading));
+    booksWithAudiobooks(DATA).forEach(function (book) {
+      var banner = buildAudiobookBanner(book);
+      if (banner) frag.appendChild(banner);
+    });
 
     var stats = el('div', 'stat-row');
     DATA.profile.stats.forEach(function (s) {
@@ -1677,6 +1744,7 @@
       if (book.coverClass) img.classList.add(book.coverClass);
       var label = el('span', '', book.shortTitle);
       card.append(img, label);
+      if (hasAudiobook(DATA, book)) card.appendChild(el('span', 'audiobook-badge shelf-audiobook', '🎧 Audiobook'));
       if (book.comingSoon) card.appendChild(el('span', 'shelf-soon', 'Coming Soon'));
       card.addEventListener('click', function () {
         if (Date.now() < swipeSuppressUntil) return;   /* it was a swipe, not a tap */
@@ -1730,6 +1798,46 @@
    * buyer's personal code, checked on the server by /api/audiobook-unlock;
    * a good code is remembered on this device only. Chapters still being
    * made are listed but cannot play yet, and the panel says so plainly. */
+
+  function buildAudiobookBanner(book) {
+    var key = audiobookBannerKey(DATA, book);
+    if (!key || !shouldShowAudiobookBanner(DATA, book, store.get(key))) return null;
+    var banner = el('div', 'ab-banner');
+    banner.setAttribute('role', 'button');
+    banner.setAttribute('tabindex', '0');
+    var text = el('span', 'ab-banner-text', (book.shortTitle || book.title) + ' is now an audiobook. The Introduction is free.');
+    var dismiss = el('button', 'ab-banner-dismiss', 'Dismiss');
+    dismiss.type = 'button';
+    dismiss.setAttribute('aria-label', 'Dismiss audiobook announcement');
+    dismiss.addEventListener('click', function (e) {
+      e.stopPropagation();
+      store.set(key, '1');
+      if (banner.parentNode) banner.parentNode.removeChild(banner);
+    });
+    banner.append(text, dismiss);
+    var open = function () { openBookDetail(book); };
+    banner.addEventListener('click', open);
+    banner.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+    return banner;
+  }
+
+  function buildAudiobookStrip(book) {
+    var ab = audiobookForBook(DATA, book);
+    if (!ab) return null;
+    var strip = el('div', 'ab-detail-strip');
+    strip.appendChild(el('p', 'ab-strip-line', 'Audiobook available. Introduction free to listen. Full book $21.'));
+    var free = freeChapterForBook(DATA, book);
+    if (free) {
+      var play = el('button', 'btn ab-strip-play', 'Play Introduction');
+      play.type = 'button';
+      play.addEventListener('click', function () { playAudiobookChapter(free); });
+      strip.appendChild(play);
+    }
+    var order = el('a', 'btn ab-strip-order', ab.preOrderLabel || 'Pre-order the audiobook');
+    order.href = ab.preOrderUrl; order.target = '_blank'; order.rel = 'noopener noreferrer';
+    strip.appendChild(order);
+    return strip;
+  }
 
   function audiobookUnlocked() {
     return store.get(DATA.audiobook.unlockKey) === '1';
@@ -1854,7 +1962,17 @@
     if (book.coverClass) img.classList.add(book.coverClass);
     var title = el('h2', '', book.title);
     var desc = el('p', '', book.description);
-    wrap.append(meta, img, title, desc);
+    wrap.append(meta, img, title);
+    if (hasAudiobook(DATA, book)) {
+      var strip = buildAudiobookStrip(book);
+      if (strip) wrap.appendChild(strip);
+      var freeCh = freeChapterForBook(DATA, book);
+      var listenBtn = el('button', 'btn btn-primary btn-block ab-listen-btn', listenButtonLabel(DATA, book));
+      listenBtn.type = 'button';
+      if (freeCh) listenBtn.addEventListener('click', function () { playAudiobookChapter(freeCh); });
+      wrap.appendChild(listenBtn);
+    }
+    wrap.appendChild(desc);
     if (book.comingSoon) {
       wrap.appendChild(el('p', 'coming-soon-badge', 'Coming Soon'));
       wrap.appendChild(el('p', 'coming-soon-line', 'This book is not available in the app yet.'));
@@ -1863,7 +1981,7 @@
       buy.href = book.buyUrl; buy.target = '_blank'; buy.rel = 'noopener noreferrer';
       wrap.appendChild(buy);
     }
-    if (DATA.audiobook && book.id === DATA.audiobook.bookId) {
+    if (hasAudiobook(DATA, book)) {
       wrap.appendChild(buildAudiobookPanel(book));
     }
     var doveBtn = el('button', 'btn btn-block', SIG.dove.title);
@@ -1924,6 +2042,7 @@
       var title = el('h3', 'bc-title', book.title);
       var desc = el('p', 'bc-desc', book.description);
       card.append(num, img, title, desc);
+      if (hasAudiobook(DATA, book)) card.appendChild(el('span', 'audiobook-badge bc-audiobook', '🎧 Audiobook'));
       if (book.comingSoon) card.appendChild(el('span', 'bc-soon', 'Coming Soon'));
       card.addEventListener('click', function () { vibrate(); openBookDetail(book); });
       grid.appendChild(card);
@@ -1949,6 +2068,29 @@
     head.append(el('p', 'eyebrow', 'Music Showcase'), el('h2', 'screen-title', 'Music by Carine Sanadina'),
       el('p', 'screen-sub', DATA.musicIntro));
     frag.appendChild(head);
+
+    var abBooks = booksWithAudiobooks(DATA);
+    if (abBooks.length) {
+      var abSection = el('section', 'listen-audiobooks');
+      abSection.appendChild(el('h3', '', 'Audiobooks'));
+      abBooks.forEach(function (book) {
+        var summary = audiobookSummary(DATA, book, audiobookUnlocked());
+        var entry = el('button', 'listen-ab-card pressable');
+        entry.type = 'button';
+        var cover = el('img'); cover.src = book.cover; cover.alt = book.shortTitle + ' cover'; cover.loading = 'lazy';
+        if (book.coverClass) cover.classList.add(book.coverClass);
+        var copy = el('span', 'listen-ab-copy');
+        copy.append(
+          el('span', 'listen-ab-title', book.shortTitle),
+          el('span', 'listen-ab-meta', summary.chapterCount + ' chapters · ' + fmt(summary.totalDuration)),
+          el('span', 'listen-ab-state', summary.stateLine)
+        );
+        entry.append(cover, copy);
+        entry.addEventListener('click', function () { openBookDetail(book); });
+        abSection.appendChild(entry);
+      });
+      frag.appendChild(abSection);
+    }
 
     var seg = el('div', 'segmented');
     var songsBtn = el('button', 'is-active', 'Songs'); songsBtn.type = 'button';
@@ -2985,6 +3127,11 @@
     var has = function (words) { return words.some(function (w) { return text.indexOf(w) !== -1; }); };
     if (has(['immediate danger', 'right now', 'currently unsafe', 'emergency', 'call 911', 'threatening me', 'hurt myself', 'suicide', 'kill myself', 'in danger', 'not safe'])) return { text: answers.safety, view: null };
     if (has(['womanifesto'])) return { text: answers.womanifesto, view: 'listen' };
+    if (has(['audiobook', 'listen to her book', 'listen to her books', 'can i listen', 'is there an audiobook', 'hear her book', 'hear the book'])) {
+      var abBooks = booksWithAudiobooks(DATA);
+      if (abBooks.length) return { text: audiobookGuideText(DATA), view: 'listen', bookId: abBooks[0].id };
+      return { text: answers.unsure, view: null };
+    }
     if (has(['book', 'read', 'start with', 'recommend', 'which one'])) {
       if (has(['toxic', 'red flag', 'relationship', 'manipulation', 'self-worth'])) return { text: answers.bookToxic, view: 'books' };
       if (has(['hope', 'faith', 'restoration', 'sunshine', 'resilience', 'struggle'])) return { text: answers.bookSunshine, view: 'books' };
@@ -3023,7 +3170,17 @@
       addMsg(q, 'user');
       var answer = guideAnswer(q);
       addMsg(answer.text, 'bot');
-      if (answer.view) {
+      if (answer.bookId) {
+        var bookAction = el('button', 'guide-action', 'Open ' + ((findById(DATA.books, answer.bookId) || {}).shortTitle || 'the book') + ' ›');
+        bookAction.type = 'button';
+        bookAction.addEventListener('click', function () {
+          var target = findById(DATA.books, answer.bookId);
+          closeSheet();
+          if (target) openBookDetail(target); else go('listen');
+        });
+        messages.appendChild(bookAction);
+        messages.scrollTop = messages.scrollHeight;
+      } else if (answer.view) {
         var action = el('button', 'guide-action', GUIDE_VIEW_LABELS[answer.view] + ' ›');
         action.type = 'button';
         action.addEventListener('click', function () { closeSheet(); go(answer.view); });

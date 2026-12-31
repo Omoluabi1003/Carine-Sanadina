@@ -29,6 +29,9 @@ const {
   PlayerEngine, ViewRouter, searchCatalog, mergeVideos, toggleId,
   splashMode, buildInvitePayload, submitInvite,
   chapterAccess, buildAudiobookQueue, audiobookRowState, submitUnlockCode,
+  audiobookForBook, hasAudiobook, booksWithAudiobooks, freeChapterForBook,
+  listenButtonLabel, audiobookSummary, audiobookBannerKey,
+  shouldShowAudiobookBanner, audiobookGuideText,
   findById, checkinFor, dateKeyOf, withCheckin, checkinMonthDays,
   withVisitDay, kintsugiVeins, kintsugiLine, roadProgress, buildDovePayload,
   flipDirection
@@ -671,7 +674,7 @@ test('audiobook data is the pre-release shape Paul approved', () => {
   assert.equal(free.length, 1, 'exactly one free chapter');
   assert.equal(free[0].id, 'introduction', 'the free chapter is the Introduction');
   const withAudio = ab.chapters.filter((c) => c.audio);
-  assert.deepEqual(JSON.parse(JSON.stringify(withAudio.map((c) => c.id))), ['introduction', 'chapter-one', 'chapter-two']);
+  assert.deepEqual(JSON.parse(JSON.stringify(withAudio.map((c) => c.id))), ['introduction', 'chapter-one', 'chapter-two', 'chapter-three', 'chapter-four', 'chapter-five']);
   for (const chapter of withAudio) {
     assert.match(chapter.audio, /^\.\.\//, chapter.id + ' audio is a local dist path');
     assert.ok(chapter.duration > 30, chapter.id + ' carries a measured duration');
@@ -736,18 +739,21 @@ test('chapter access: free plays, locked waits, unfinished is coming', () => {
   const intro = DATA.audiobook.chapters[0];
   const one = DATA.audiobook.chapters[1];
   const three = DATA.audiobook.chapters[3];
+  const conclusion = DATA.audiobook.chapters[6];
   assert.equal(chapterAccess(intro, false), 'play', 'the Introduction is free without a code');
   assert.equal(chapterAccess(intro, true), 'play');
   assert.equal(chapterAccess(one, false), 'locked', 'a finished chapter needs the unlock');
   assert.equal(chapterAccess(one, true), 'play', 'the unlock opens finished chapters');
-  assert.equal(chapterAccess(three, true), 'coming', 'an unlocked but unfinished chapter is still coming');
+  assert.equal(chapterAccess(three, true), 'play', 'a finished chapter plays once unlocked');
   assert.equal(chapterAccess(three, false), 'locked');
+  assert.equal(chapterAccess(conclusion, true), 'coming', 'an unlocked but unfinished chapter is still coming');
+  assert.equal(chapterAccess(conclusion, false), 'locked');
   assert.equal(chapterAccess(null, true), 'coming');
 });
 
 test('the audiobook queue is the finished chapters in book order', () => {
   const queue = buildAudiobookQueue(DATA);
-  assert.deepEqual(JSON.parse(JSON.stringify(queue.map((t) => t.chapterId))), ['introduction', 'chapter-one', 'chapter-two']);
+  assert.deepEqual(JSON.parse(JSON.stringify(queue.map((t) => t.chapterId))), ['introduction', 'chapter-one', 'chapter-two', 'chapter-three', 'chapter-four', 'chapter-five']);
   assert.equal(queue[0].title, 'Introduction');
   assert.equal(queue[1].title, 'Chapter One: The Parent I Became');
   assert.equal(queue[1].artist, 'Carine Sanadina');
@@ -849,4 +855,81 @@ test('the audiobook panel lives in the book detail, nowhere else', () => {
   assert.ok(!clientSrc.includes('00-Opening'), 'the opening file is never referenced');
   const dataSrc = readFileSync(join(appDir, 'data.js'), 'utf8');
   assert.ok(!dataSrc.includes('00-Opening'), 'the opening file is not in the data either');
+});
+
+/* ---------------- Audiobook visibility package ---------------- */
+
+test('audiobook lookup is data-driven and only Dear Me matches today', () => {
+  const dearMe = findById(DATA.books, 'dear-me');
+  assert.equal(hasAudiobook(DATA, dearMe), true);
+  assert.equal(audiobookForBook(DATA, dearMe), DATA.audiobook);
+  for (const book of DATA.books) {
+    if (book.id !== 'dear-me') assert.equal(hasAudiobook(DATA, book), false, book.id + ' has no audiobook');
+  }
+  assert.deepEqual(JSON.parse(JSON.stringify(booksWithAudiobooks(DATA).map((b) => b.id))), ['dear-me']);
+  assert.equal(hasAudiobook(DATA, null), false);
+  assert.equal(audiobookForBook(null, dearMe), null);
+});
+
+test('audiobook summary counts finished chapters and sums durations', () => {
+  const dearMe = findById(DATA.books, 'dear-me');
+  const summary = audiobookSummary(DATA, dearMe, false);
+  assert.equal(summary.chapterCount, DATA.audiobook.chapters.filter((c) => c.audio).length);
+  const expected = DATA.audiobook.chapters.reduce((s, c) => s + (c.audio ? (c.duration || 0) : 0), 0);
+  assert.ok(Math.abs(summary.totalDuration - Math.round(expected * 100) / 100) < 0.01);
+  assert.equal(summary.state, 'free');
+  assert.equal(summary.stateLine, 'Introduction free');
+  assert.equal(audiobookSummary(DATA, dearMe, true).state, 'unlocked');
+  assert.equal(audiobookSummary(DATA, DATA.books[0], false), null);
+  assert.equal(freeChapterForBook(DATA, dearMe).id, 'introduction');
+  assert.equal(listenButtonLabel(DATA, dearMe), 'Listen: Introduction free');
+});
+
+test('search surfaces the audiobook book for audiobook and listen queries, with badge in the row builder', () => {
+  for (const q of ['audiobook', 'listen', 'Dear Me']) {
+    const results = searchCatalog(DATA, q);
+    assert.ok(results.books.some((r) => r.item.id === 'dear-me'), q + ' surfaces Dear Me');
+  }
+  const other = searchCatalog(DATA, 'audiobook');
+  assert.ok(other.books.every((r) => hasAudiobook(DATA, r.item)), 'only audiobook books surface for audiobook');
+  const clientSrc = readFileSync(join(appDir, 'client.js'), 'utf8');
+  assert.ok(clientSrc.includes("hasAudiobook(DATA, r.item) ? '🎧 Audiobook' : ''"), 'search rows carry the badge');
+});
+
+test('visibility: badge on both card types, listen button, strip, listen section, banner', () => {
+  const clientSrc = readFileSync(join(appDir, 'client.js'), 'utf8');
+  const cssSrc = readFileSync(join(appDir, 'client.css'), 'utf8');
+  assert.ok(clientSrc.includes("audiobook-badge shelf-audiobook"), 'Home shelf badge');
+  assert.ok(clientSrc.includes("audiobook-badge bc-audiobook"), 'Books grid badge');
+  assert.ok(clientSrc.includes('🎧 Audiobook'), 'badge carries the headphone mark');
+  assert.ok(clientSrc.includes('ab-listen-btn') && clientSrc.includes('listenButtonLabel(DATA, book)'), 'Listen button on the detail');
+  assert.ok(clientSrc.includes('playAudiobookChapter(freeCh)'), 'Listen button plays through the existing audiobook path');
+  assert.ok(clientSrc.includes('ab-detail-strip') && clientSrc.includes('Audiobook available. Introduction free to listen. Full book $21.'), 'detail strip wording');
+  assert.ok(clientSrc.includes('Play Introduction'), 'strip Play Introduction action');
+  assert.ok(clientSrc.includes('listen-audiobooks') && clientSrc.includes('audiobookSummary(DATA, book'), 'Listen Audiobooks section is data-driven');
+  assert.ok(clientSrc.includes('buildAudiobookBanner') && clientSrc.includes('is now an audiobook. The Introduction is free.'), 'Home banner');
+  assert.ok(cssSrc.includes('.audiobook-badge') && cssSrc.includes('.ab-detail-strip') && cssSrc.includes('.ab-banner') && cssSrc.includes('.listen-ab-card'), 'styles for the package');
+  /* No price on cover cards: badge code adds no dollar amount. */
+  assert.ok(!/shelf-audiobook[^)]*\$/.test(clientSrc) && !/bc-audiobook[^)]*\$/.test(clientSrc), 'no price on cards');
+});
+
+test('banner shows once per book and stays dismissed', () => {
+  const dearMe = findById(DATA.books, 'dear-me');
+  const key = audiobookBannerKey(DATA, dearMe);
+  assert.equal(key, 'carine-app-audiobook-banner-dear-me');
+  assert.equal(shouldShowAudiobookBanner(DATA, dearMe, null), true);
+  assert.equal(shouldShowAudiobookBanner(DATA, dearMe, '1'), false, 'dismissed stays dismissed');
+  assert.equal(shouldShowAudiobookBanner(DATA, DATA.books[0], null), false, 'books without an audiobook never announce');
+  const clientSrc = readFileSync(join(appDir, 'client.js'), 'utf8');
+  assert.ok(clientSrc.includes('store.set(key, \'1\')'), 'dismissal persists in the local store');
+});
+
+test('guide names the audiobook book and says the Introduction is free', () => {
+  const text = audiobookGuideText(DATA);
+  assert.ok(text.includes('Dear Me'), 'guide text names Dear Me');
+  assert.ok(text.includes('Introduction is free'), 'guide text says the Introduction is free');
+  const clientSrc = readFileSync(join(appDir, 'client.js'), 'utf8');
+  assert.ok(clientSrc.includes("has(['audiobook'"), 'guide answers audiobook questions');
+  assert.ok(clientSrc.includes('audiobookGuideText(DATA)'), 'guide uses the data-driven text');
+  assert.ok(clientSrc.includes('answer.bookId'), 'guide offers the button that opens the book');
 });

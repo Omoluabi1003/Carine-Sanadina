@@ -140,9 +140,9 @@
         { id: 'introduction', label: 'Introduction', title: 'Introduction', free: true, audio: RAW + 'Dear-Me-Introduction.mp3', duration: 482.33 },
         { id: 'chapter-one', label: 'Chapter One', title: 'The Parent I Became', audio: RAW + 'Dear-Me-Chapter-One-The-Parent-I-Became.mp3', duration: 1759.21 },
         { id: 'chapter-two', label: 'Chapter Two', title: 'When Correction Becomes Abuse', audio: RAW + 'Dear-Me-Chapter-Two-When-Correction-Becomes-Abuse.mp3', duration: 2123.40 },
-        { id: 'chapter-three', label: 'Chapter Three', title: 'How Parents Shape Sibling Relationships', audio: '', duration: null },
-        { id: 'chapter-four', label: 'Chapter Four', title: 'Making Home a Safe Place', audio: '', duration: null },
-        { id: 'chapter-five', label: 'Chapter Five', title: 'When Children Carry Adult Responsibilities', audio: '', duration: null },
+        { id: 'chapter-three', label: 'Chapter Three', title: 'How Parents Shape Sibling Relationships', audio: RAW + 'Dear-Me-Chapter-Three-How-Parents-Shape-Sibling-Relationships.mp3', duration: 1871.28 },
+        { id: 'chapter-four', label: 'Chapter Four', title: 'Making Home a Safe Place', audio: RAW + 'Dear-Me-Chapter-Four-Making-Home-a-Safe-Place.mp3', duration: 1916.69 },
+        { id: 'chapter-five', label: 'Chapter Five', title: 'When Children Carry Adult Responsibilities', audio: RAW + 'Dear-Me-Chapter-Five-When-Children-Carry-Adult-Responsibilities.mp3', duration: 2236.70 },
         { id: 'conclusion', label: 'Conclusion', title: 'Dear Me, It Can Change with Me', audio: '', duration: null }
       ]
     },
@@ -552,6 +552,7 @@
         gentillesse: 'La Gentillesse centers kindness, compassion, healing, and human connection.',
         wonderful: 'Wonderful is a praise-filled song of gratitude and God’s goodness.',
         womanifesto: 'Womanifesto is a Soukous, Rumba, and Makossa Gospel anthem about feminine resilience, healing, grace, victory, faith, identity, and restoration.',
+        audiobook: 'Dear Me is available as an audiobook in this app. The Introduction is free to listen. The other chapters unlock with a personal code after pre-order.',
         musicGeneral: 'Carine’s featured music includes Consolation, La Gentillesse, Wonderful, Womanifesto, Paranoïa Persécutive, Reason, and Halleluyah.',
         advocacy: 'Carine advocates for domestic violence awareness, emotional healing, survivor empowerment, women’s self-worth, faith-centered restoration, toxic relationship recovery, and human-centered care.',
         booking: 'Use the contact section to request speaking, media, music collaboration, or advocacy conversations. Every booking requires a separate written agreement.',
