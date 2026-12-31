@@ -61,10 +61,30 @@ test('full-screen layers are centred on the same measure as the slab', () => {
   assert.match(layers, /margin-right:\s*auto/);
 });
 
-test('hero is capped to a banner height on tablet and desktop', () => {
+test('hero frame is capped to a banner height on tablet and desktop', () => {
   const block = mediaBlock('(min-width: 768px)');
-  const hero = ruleIn(block, '.hero-card img');
-  assert.match(hero, /height:\s*clamp\(300px, 46vh, 520px\)/);
+  const media = ruleIn(block, '.hero-media');
+  assert.match(media, /height:\s*clamp\(300px, 46vh, 520px\)/);
+  assert.match(media, /position:\s*relative/);
+  assert.match(media, /overflow:\s*hidden/);
+});
+
+test('hero shows the whole portrait on tablet and desktop, never a cover crop', () => {
+  /* Paul's report, 2026-12-31: the old banner rule kept object-fit
+   * cover on the 810x1080 portrait poster, so a wide short box showed
+   * only the poster's top band and Carine was cut out of the main
+   * page. The wide tier must fit the whole image (contain) over the
+   * blurred backdrop fill, and the backdrop must stay off on phones. */
+  const block = mediaBlock('(min-width: 768px)');
+  const img = ruleIn(block, '.hero-card img');
+  assert.match(img, /object-fit:\s*contain/);
+  assert.match(img, /height:\s*100%/);
+  assert.ok(!/object-fit:\s*cover/.test(img), 'no cover fit in the wide hero rule');
+  const backdrop = ruleIn(block, '.hero-backdrop');
+  assert.match(backdrop, /display:\s*block/);
+  assert.match(backdrop, /background-size:\s*cover/);
+  assert.match(backdrop, /filter:\s*blur\(/);
+  assert.match(css, /\.hero-backdrop \{[^}]*display:\s*none/);
 });
 
 test('book grid gains columns on tablet and desktop, player and sheets are centred cards', () => {
