@@ -1689,9 +1689,19 @@
     var frag = document.createDocumentFragment();
 
     var hero = el('div', 'hero-card');
+    /* The portrait is a tall poster (wordmark above, Carine seated
+     * below). On tablet and desktop the media frame shows it whole
+     * (contain) over a blurred, darkened copy of itself as the fill,
+     * so no crop can cut her out; the backdrop stays hidden on phones,
+     * where the original cover crop is the design. */
+    var heroMedia = el('div', 'hero-media');
+    var heroBackdrop = el('div', 'hero-backdrop');
+    heroBackdrop.style.backgroundImage = 'url("' + DATA.profile.portrait + '")';
+    heroBackdrop.setAttribute('aria-hidden', 'true');
     var heroImg = el('img'); heroImg.src = DATA.profile.portrait; heroImg.alt = DATA.profile.portraitAlt;
+    heroMedia.append(heroBackdrop, heroImg);
     var cap = el('div', 'hero-caption', DATA.profile.caption);
-    hero.append(heroImg, cap);
+    hero.append(heroMedia, cap);
     frag.appendChild(hero);
 
     /* Name + role appear once, as text — the old build duplicated the
