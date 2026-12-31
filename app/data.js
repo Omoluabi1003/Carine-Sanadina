@@ -498,19 +498,19 @@
         { id: 'survivor-mentorship', title: 'Survivor mentorship initiatives', body: 'Mentorship-minded initiatives that encourage survivors to reclaim voice, rebuild confidence, and move forward with care.' }
       ],
       actions: [
-        { label: 'Invite Carine to Speak', href: 'tel:+17726773590', primary: true },
-        { label: 'Request Media Interview', href: 'tel:+17726773590', primary: false },
-        { label: 'Discuss Music Collaboration', href: 'tel:+17726773590', primary: false },
-        { label: 'Book Conversation', href: 'tel:+17726773590', primary: false },
-        { label: 'Call Carine', href: 'tel:7726773590', primary: false }
+        { label: 'Invite Carine to Speak', href: 'tel:+18633992856', primary: true },
+        { label: 'Request Media Interview', href: 'tel:+18633992856', primary: false },
+        { label: 'Discuss Music Collaboration', href: 'tel:+18633992856', primary: false },
+        { label: 'Book Conversation', href: 'tel:+18633992856', primary: false },
+        { label: 'Call Carine', href: 'tel:8633992856', primary: false }
       ],
       developer: {
         label: 'Website & technology inquiries',
         text: 'For website, AI, GIS, automation, or digital modernization inquiries, contact ETL GIS Consulting LLC.',
         email: 'etlgisconsulting@outlook.com',
         emailHref: 'mailto:etlgisconsulting@outlook.com?subject=Digital%20Project%20Inquiry',
-        phoneLabel: '+1 (772) 677-3590',
-        phoneHref: 'tel:+17726773590'
+        phoneLabel: '+1 (863) 399-2856',
+        phoneHref: 'tel:+18633992856'
       },
       circle: {
         heading: 'Stay in the Circle',
