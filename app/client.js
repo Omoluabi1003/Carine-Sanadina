@@ -676,8 +676,37 @@
     return null;
   }
 
+  /* When a dove carries the audiobook — the audiobook's book, or one of
+   * its chapters playing in the player (queue tracks are not music
+   * tracks, so the plain lookups miss them) — resolve it to the book and
+   * the chapter, or return null. A dove carrying the audiobook must link
+   * to the audiobook share page, the one page whose meta tags carry the
+   * book's cover card; the app shell it would otherwise link to has no
+   * card meta at all, so those shares arrived as bare text. */
+  function doveAudiobookTarget(data, selection) {
+    var ab = data && data.audiobook;
+    if (!ab || !selection) return null;
+    if (selection.kind === 'book' && selection.id === ab.bookId) {
+      return { book: findById(data.books, ab.bookId), chapter: null };
+    }
+    if (selection.kind === 'track') {
+      var queue = buildAudiobookQueue(data);
+      for (var i = 0; i < queue.length; i++) {
+        if (queue[i].id === selection.id) {
+          var chapter = null;
+          (ab.chapters || []).forEach(function (c) { if (c.id === queue[i].chapterId) chapter = c; });
+          return { book: findById(data.books, ab.bookId), chapter: chapter };
+        }
+      }
+    }
+    return null;
+  }
+
   /* A dove to send: one of her lines, optionally carrying a book, song
-   * or chapter, with a deep link back into the app at that item. */
+   * or chapter, with a deep link back into the app at that item. A dove
+   * carrying the audiobook links to the audiobook share page instead,
+   * so the shared link shows the book's visual card. The description
+   * stays words only and the link stays in its own field. */
   function buildDovePayload(data, selection) {
     selection = selection || {};
     var dove = (data && data.signature && data.signature.dove) || {};
@@ -690,11 +719,18 @@
     else if (selection.kind === 'track') { item = findById(data.tracks, selection.id); if (item) frag = '#/song/' + item.id; }
     else if (selection.kind === 'chapter') { item = findById(data.chapters, selection.id); if (item) frag = '#/chapter/' + item.id; }
     var itemName = item ? (item.shortTitle || item.title) : '';
+    var url = base + '/' + frag;
+    var abTarget = doveAudiobookTarget(data, selection);
+    if (abTarget) {
+      var abBookName = abTarget.book ? (abTarget.book.shortTitle || abTarget.book.title) : '';
+      itemName = abTarget.chapter ? (abTarget.chapter.label + ' of ' + abBookName) : abBookName;
+      if (data.audiobook.shareUrl) url = data.audiobook.shareUrl;
+    }
     var text = '“' + line + '”\n— ' + (itemName ? 'from ' + itemName + ', by ' : '') + 'Carine Sanadina\nOpen her app:';
     return {
       title: dove.shareTitle || 'A dove from Carine Sanadina',
       text: text,
-      url: base + '/' + frag,
+      url: url,
       line: line,
       itemName: itemName
     };
@@ -732,6 +768,7 @@
     kintsugiLine: kintsugiLine,
     roadProgress: roadProgress,
     buildDovePayload: buildDovePayload,
+    doveAudiobookTarget: doveAudiobookTarget,
     flipDirection: flipDirection
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -3045,7 +3082,16 @@
     var item = selection.kind === 'book' ? findById(DATA.books, selection.id)
       : selection.kind === 'track' ? findById(DATA.tracks, selection.id)
       : selection.kind === 'chapter' ? findById(DATA.chapters, selection.id) : null;
-    if (item) wrap.appendChild(el('p', 'sheet-meta', 'Carrying: ' + (item.shortTitle || item.title)));
+    var carrying = item ? (item.shortTitle || item.title) : '';
+    if (!carrying) {
+      var abT = doveAudiobookTarget(DATA, selection);
+      if (abT && abT.book) {
+        carrying = abT.chapter
+          ? (abT.chapter.label + ' from ' + (abT.book.shortTitle || abT.book.title))
+          : (abT.book.shortTitle || abT.book.title);
+      }
+    }
+    if (carrying) wrap.appendChild(el('p', 'sheet-meta', 'Carrying: ' + carrying));
 
     var chosen = SIG.dove.lines[0];
     var list = el('div', 'dove-lines');
