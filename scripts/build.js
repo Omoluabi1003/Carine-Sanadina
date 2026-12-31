@@ -147,17 +147,16 @@ const staticRootAssets = [
   '0F2574B3-8BD8-42CF-B229-3CA96FA94214.png',
   /* Dear Me audiobook pre-release: the Dear Me cover (the 3-D book
    * version of the seedling artwork that Paul asked for) plus the
-   * three finished chapters
-   * (Introduction, Chapters One and Two). Like the
+   * six finished chapters
+   * (Introduction, Chapters One, Two, Three, Four and Five). Like the
    * dove photograph below, these binaries travel through the repo's
    * text-only push route as base64 text (Dear-Me-*.b64, split into
    * .partN files of about 3.5 MB because each push has a size ceiling)
    * and are decoded into dist
    * after this copy step. If a real file is ever uploaded to the repo
-   * root, this copy wins and the decode is skipped. The chapters are
-   * 3.9 MB, 14.1 MB and 17.0 MB; when Chapters Three, Four, Five and
-   * the Conclusion land (about 14 to 17 MB each), the audiobook alone
-   * will add roughly 100 MB of static weight to the deployment.
+   * root, this copy wins and the decode is skipped. When the
+   * Conclusion lands, the audiobook alone will add roughly 100 MB of
+   * static weight to the deployment.
    * Flagged in the PR for Paul: Vercel serves the dist as static
    * files, so the size is a download cost on first play, not a build
    * cost, but the total is worth knowing. */
@@ -165,7 +164,10 @@ const staticRootAssets = [
   'Dear-Me-Cover.webp',
   'Dear-Me-Introduction.mp3',
   'Dear-Me-Chapter-One-The-Parent-I-Became.mp3',
-  'Dear-Me-Chapter-Two-When-Correction-Becomes-Abuse.mp3'
+  'Dear-Me-Chapter-Two-When-Correction-Becomes-Abuse.mp3',
+  'Dear-Me-Chapter-Three-How-Parents-Shape-Sibling-Relationships.mp3',
+  'Dear-Me-Chapter-Four-Making-Home-a-Safe-Place.mp3',
+  'Dear-Me-Chapter-Five-When-Children-Carry-Adult-Responsibilities.mp3'
 ];
 
 for (const file of staticRootAssets) {
@@ -198,7 +200,10 @@ const dearMeAssets = [
   'Dear-Me-Cover.webp',
   'Dear-Me-Introduction.mp3',
   'Dear-Me-Chapter-One-The-Parent-I-Became.mp3',
-  'Dear-Me-Chapter-Two-When-Correction-Becomes-Abuse.mp3'
+  'Dear-Me-Chapter-Two-When-Correction-Becomes-Abuse.mp3',
+  'Dear-Me-Chapter-Three-How-Parents-Shape-Sibling-Relationships.mp3',
+  'Dear-Me-Chapter-Four-Making-Home-a-Safe-Place.mp3',
+  'Dear-Me-Chapter-Five-When-Children-Carry-Adult-Responsibilities.mp3'
 ];
 
 for (const file of dearMeAssets) {
