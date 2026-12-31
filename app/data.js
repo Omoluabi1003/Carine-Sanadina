@@ -23,6 +23,15 @@
       heading: 'Turning pain into healing, survival into purpose, and stories into restoration.',
       portrait: '../0F2574B3-8BD8-42CF-B229-3CA96FA94214.webp',
       portraitAlt: 'Carine Sanadina official portrait',
+      /* Tablet and desktop Home hero: the poster's concept rebuilt for
+       * the wide frame (scripts/extract-hero-desktop.py). Both elements
+       * are real pixels lifted from the poster PNG above: her whole
+       * seated portrait, and the Carine Sanadina wordmark with its
+       * crown and gold script. The motto lines are the poster's own
+       * top-right words, set as text. */
+      portraitWide: '../hero-desktop-portrait.webp',
+      wordmarkWide: '../hero-desktop-wordmark.webp',
+      mottoLines: ['Confidence.', 'Elegance.', 'Purpose.'],
       caption: 'Official portrait of Carine Sanadina — healing-centered stories with courage, faith, and restoration.',
       stats: [
         { value: '05', label: 'Books' },

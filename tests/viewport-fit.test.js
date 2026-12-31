@@ -69,22 +69,52 @@ test('hero frame is capped to a banner height on tablet and desktop', () => {
   assert.match(media, /overflow:\s*hidden/);
 });
 
-test('hero shows the whole portrait on tablet and desktop, never a cover crop', () => {
-  /* Paul's report, 2026-12-31: the old banner rule kept object-fit
-   * cover on the 810x1080 portrait poster, so a wide short box showed
-   * only the poster's top band and Carine was cut out of the main
-   * page. The wide tier must fit the whole image (contain) over the
-   * blurred backdrop fill, and the backdrop must stay off on phones. */
+test('wide hero is composed for the wide frame, not the tall poster fitted in', () => {
+  /* Paul's reports, 2026-12-31: a cover fit in the wide banner showed
+   * only the poster's top band and cut Carine out of her main page;
+   * the follow-up floated the whole poster, shrunk, over a blurred
+   * copy of itself, and Paul called that very unprofessional, not
+   * fitting the concept on desktop. The wide tier must therefore
+   * hide the poster and the blur backdrop entirely and show the
+   * composed hero instead: her whole seated portrait (extracted from
+   * the poster, full height, uncropped) beside the poster's wordmark
+   * and motto lines, on the navy ramp the extraction unifies toward. */
   const block = mediaBlock('(min-width: 768px)');
-  const img = ruleIn(block, '.hero-card img');
-  assert.match(img, /object-fit:\s*contain/);
-  assert.match(img, /height:\s*100%/);
-  assert.ok(!/object-fit:\s*cover/.test(img), 'no cover fit in the wide hero rule');
+  const poster = ruleIn(block, '.hero-card img.hero-poster');
+  assert.match(poster, /display:\s*none/);
   const backdrop = ruleIn(block, '.hero-backdrop');
-  assert.match(backdrop, /display:\s*block/);
-  assert.match(backdrop, /background-size:\s*cover/);
-  assert.match(backdrop, /filter:\s*blur\(/);
+  assert.match(backdrop, /display:\s*none/);
+  assert.ok(!/blur\(/.test(block), 'no blurred fill anywhere in the wide tier');
+  const media = ruleIn(block, '.hero-media');
+  assert.match(media, /linear-gradient\(180deg, #101d3e/);
+  const wide = ruleIn(block, '.hero-wide');
+  assert.match(wide, /display:\s*flex/);
+  const portrait = ruleIn(block, '.hero-card img.hero-portrait-wide');
+  assert.match(portrait, /height:\s*100%/);
+  assert.ok(!/object-fit:\s*cover/.test(portrait), 'the wide portrait is never cover-cropped');
+  const wordmark = ruleIn(block, '.hero-card img.hero-wordmark');
+  assert.match(wordmark, /width:\s*min\(520px, 100%\)/);
+  const motto = ruleIn(block, '.hero-motto');
+  assert.match(motto, /border-left:\s*3px solid var\(--gold\)/);
+  /* Phones keep the poster hero exactly: the wide composition and
+   * the backdrop both stay display:none in the base rules. */
+  assert.match(css, /\.hero-wide \{[^}]*display:\s*none/);
   assert.match(css, /\.hero-backdrop \{[^}]*display:\s*none/);
+});
+
+test('wide hero elements are wired from the poster data and shipped to dist', () => {
+  const data = readFileSync(join(__dirname, '..', 'app', 'data.js'), 'utf8');
+  assert.match(data, /portraitWide:\s*'\.\.\/hero-desktop-portrait\.webp'/);
+  assert.match(data, /wordmarkWide:\s*'\.\.\/hero-desktop-wordmark\.webp'/);
+  assert.match(data, /mottoLines:\s*\['Confidence\.', 'Elegance\.', 'Purpose\.'\]/);
+  const client = readFileSync(join(__dirname, '..', 'app', 'client.js'), 'utf8');
+  assert.match(client, /hero-wide/);
+  assert.match(client, /DATA\.profile\.portraitWide/);
+  assert.match(client, /DATA\.profile\.wordmarkWide/);
+  assert.match(client, /DATA\.profile\.mottoLines/);
+  const build = readFileSync(join(__dirname, '..', 'scripts', 'build.js'), 'utf8');
+  assert.match(build, /'hero-desktop-portrait\.webp'/);
+  assert.match(build, /'hero-desktop-wordmark\.webp'/);
 });
 
 test('book grid gains columns on tablet and desktop, player and sheets are centred cards', () => {

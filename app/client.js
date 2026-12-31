@@ -1690,16 +1690,48 @@
 
     var hero = el('div', 'hero-card');
     /* The portrait is a tall poster (wordmark above, Carine seated
-     * below). On tablet and desktop the media frame shows it whole
-     * (contain) over a blurred, darkened copy of itself as the fill,
-     * so no crop can cut her out; the backdrop stays hidden on phones,
-     * where the original cover crop is the design. */
+     * below), and the phone hero shows it exactly as designed. On
+     * tablet and desktop the media frame instead carries a hero
+     * composed for the wide frame (CSS shows it, phones never see
+     * it): her whole seated portrait on the right, the poster's
+     * wordmark and its Confidence / Elegance / Purpose lines rebuilt
+     * on the left, both lifted from the poster itself. An earlier
+     * wide fix floated the whole poster, shrunk, over a blurred copy
+     * of itself; Paul's verdict (2026-12-31) was that it looked very
+     * unprofessional and did not fit the concept on desktop. */
     var heroMedia = el('div', 'hero-media');
     var heroBackdrop = el('div', 'hero-backdrop');
     heroBackdrop.style.backgroundImage = 'url("' + DATA.profile.portrait + '")';
     heroBackdrop.setAttribute('aria-hidden', 'true');
-    var heroImg = el('img'); heroImg.src = DATA.profile.portrait; heroImg.alt = DATA.profile.portraitAlt;
-    heroMedia.append(heroBackdrop, heroImg);
+    var heroImg = el('img', 'hero-poster'); heroImg.src = DATA.profile.portrait; heroImg.alt = DATA.profile.portraitAlt;
+    var heroWide = el('div', 'hero-wide');
+    var heroText = el('div', 'hero-wide-text');
+    var heroWordmark = el('img', 'hero-wordmark');
+    heroWordmark.alt = '';
+    heroWordmark.setAttribute('aria-hidden', 'true');
+    var heroMotto = el('div', 'hero-motto');
+    DATA.profile.mottoLines.forEach(function (line) {
+      heroMotto.appendChild(el('span', 'hero-motto-line', line));
+    });
+    heroText.append(heroWordmark, heroMotto);
+    var heroPortraitWide = el('img', 'hero-portrait-wide');
+    heroPortraitWide.alt = DATA.profile.portraitAlt;
+    heroWide.append(heroText, heroPortraitWide);
+    /* The wide elements are decorative weight on a phone, where the
+     * composition never renders: arm their sources only on a wide
+     * viewport (or in a test environment with no viewport at all). */
+    var armWideHero = function () {
+      if (!heroWordmark.src) heroWordmark.src = DATA.profile.wordmarkWide;
+      if (!heroPortraitWide.src) heroPortraitWide.src = DATA.profile.portraitWide;
+    };
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      var wideMq = window.matchMedia('(min-width: 768px)');
+      if (wideMq.matches) armWideHero();
+      if (wideMq.addEventListener) wideMq.addEventListener('change', armWideHero);
+    } else {
+      armWideHero();
+    }
+    heroMedia.append(heroBackdrop, heroImg, heroWide);
     var cap = el('div', 'hero-caption', DATA.profile.caption);
     hero.append(heroMedia, cap);
     frag.appendChild(hero);
