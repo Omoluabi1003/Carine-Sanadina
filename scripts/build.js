@@ -114,6 +114,11 @@ const staticRootAssets = [
   'CS logo.png',
   'Carine Sanadina.webp',
   '0F2574B3-8BD8-42CF-B229-3CA96FA94214.webp',
+  /* Tablet/desktop Home hero elements, extracted from the poster PNG
+   * by scripts/extract-hero-desktop.py: her whole seated portrait and
+   * the Carine Sanadina wordmark, composed for the wide hero frame. */
+  'hero-desktop-portrait.webp',
+  'hero-desktop-wordmark.webp',
   'Consolation Cover.webp',
   'D60D546C-83C3-401A-8C56-3B48FD5022E0.webp',
   'La Gentillesse.webp',
@@ -175,6 +180,21 @@ for (const file of staticRootAssets) {
 
   if (existsSync(sourceFile) && statSync(sourceFile).isFile()) {
     cpSync(sourceFile, join(dist, file));
+  }
+}
+
+/* The wide hero elements (data.js profile.portraitWide and
+ * profile.wordmarkWide). Like the dove photograph below, these
+ * binaries travel through the repo's text-only push route as base64
+ * text and are decoded into dist here; a real file copied by the
+ * staticRootAssets step above always wins and skips the decode. */
+for (const file of ['hero-desktop-portrait.webp', 'hero-desktop-wordmark.webp']) {
+  const heroDistFile = join(dist, file);
+  if (!existsSync(heroDistFile)) {
+    const heroB64File = join(root, file + '.b64');
+    if (existsSync(heroB64File)) {
+      writeFileSync(heroDistFile, Buffer.from(readFileSync(heroB64File, 'utf8').replace(/\s+/g, ''), 'base64'));
+    }
   }
 }
 

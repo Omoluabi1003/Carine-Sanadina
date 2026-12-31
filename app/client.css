@@ -117,6 +117,7 @@ a { color: var(--gold-bright); }
 .hero-card { border: 1px solid var(--line-soft); border-radius: 22px; overflow: hidden; background: var(--surface); margin-bottom: 14px; }
 .hero-card img { width: 100%; aspect-ratio: 4/3.4; object-fit: cover; object-position: top; }
 .hero-backdrop { display: none; }
+.hero-wide { display: none; }
 .hero-caption { padding: 10px 14px 12px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 .home-head { margin: 2px 0 2px; }
 .profile-name { font-family: Georgia, serif; font-size: 26px; margin: 0; }
@@ -718,25 +719,49 @@ a { color: var(--gold-bright); }
     border-left: 1px solid var(--line-soft); border-right: 1px solid var(--line-soft);
   }
   /* The hero becomes a banner in height only, so the profile, stats
-   * and shelf share the first screen — but never a banner crop. The
-   * portrait is a tall poster (810x1080: wordmark above, Carine
-   * seated in the lower two-thirds), and a cover fit in a wide, short
-   * box showed only its top band: at 1920x1080 just source rows 0-352
-   * of 1080, cutting her out of her own main page entirely (Paul's
-   * report, 2026-12-31). The frame instead shows the whole poster
-   * (contain, centred, undistorted) over a blurred, darkened copy of
-   * the same image filling the banner, so she stays whole at every
-   * width and the fill has no seams: the poster's own background is
-   * the same deep navy the blur is drawn from. */
-  .hero-media { position: relative; height: clamp(300px, 46vh, 520px); overflow: hidden; background: #060d24; }
-  .hero-backdrop {
-    display: block; position: absolute; inset: 0;
-    background-size: cover; background-position: center;
-    filter: blur(28px) brightness(0.5); transform: scale(1.15);
+   * and shelf share the first screen — but the banner is a hero
+   * composed for the wide frame, not the tall poster fitted into it.
+   * The poster is 810x1080 (wordmark above, Carine seated in the
+   * lower two-thirds): a cover fit in a wide, short box showed only
+   * its top band and cut her out of her own main page, and the next
+   * fix floated the whole poster, shrunk, over a blurred copy of
+   * itself, which Paul called very unprofessional (2026-12-31). The
+   * wide hero is now built from the poster itself
+   * (scripts/extract-hero-desktop.py): her whole seated portrait,
+   * uncropped, stands on the right; the poster's wordmark and its
+   * Confidence / Elegance / Purpose lines are rebuilt on the left;
+   * both elements carry the poster's navy in their edges and melt
+   * into the hero ground, the same navy ramp the extraction unifies
+   * toward. No blur fill, no floating poster, no crop. The poster
+   * image and the old backdrop stay for phones only. */
+  .hero-media {
+    position: relative; height: clamp(300px, 46vh, 520px); overflow: hidden;
+    background: linear-gradient(180deg, #101d3e 0%, #0a1730 52%, #060d24 100%);
   }
-  .hero-card img {
-    aspect-ratio: auto; position: relative; width: 100%; height: 100%;
-    object-fit: contain; object-position: center;
+  .hero-backdrop { display: none; }
+  .hero-card img.hero-poster { display: none; }
+  .hero-wide {
+    display: flex; align-items: stretch; height: 100%;
+  }
+  .hero-wide-text {
+    flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column;
+    justify-content: center; gap: clamp(14px, 3vh, 26px);
+    padding: 22px 4px 20px clamp(26px, 4vw, 46px);
+  }
+  .hero-card img.hero-wordmark {
+    width: min(520px, 100%); height: auto; aspect-ratio: auto; object-fit: contain;
+  }
+  .hero-motto {
+    border-left: 3px solid var(--gold); padding-left: 16px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .hero-motto-line {
+    color: #f2f0e9; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.34em; font-size: clamp(13px, 1.55vw, 19px);
+    line-height: 1.35; white-space: nowrap;
+  }
+  .hero-card img.hero-portrait-wide {
+    flex: 0 0 auto; width: auto; height: 100%; aspect-ratio: auto; object-fit: contain;
   }
   .book-grid { grid-template-columns: repeat(3, 1fr); }
   .detail-body {
@@ -753,4 +778,14 @@ a { color: var(--gold-bright); }
 @media (min-width: 1100px) {
   .book-grid { grid-template-columns: repeat(4, 1fr); }
   .tiles { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* Short, wide windows (landscape laptops, split screens): the hero
+ * banner is at its shortest here, so the wordmark and the motto lines
+ * sit side by side instead of stacking, and the composed hero still
+ * fits its height with room to breathe. */
+@media (min-width: 768px) and (max-height: 820px) {
+  .hero-wide-text { flex-direction: row; align-items: center; gap: 36px; }
+  .hero-card img.hero-wordmark { width: min(430px, 56%); }
+  .hero-motto { flex: 0 0 auto; }
 }
