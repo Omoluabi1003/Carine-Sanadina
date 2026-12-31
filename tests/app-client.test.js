@@ -34,7 +34,7 @@ const {
   shouldShowAudiobookBanner, audiobookGuideText,
   findById, checkinFor, dateKeyOf, withCheckin, checkinMonthDays,
   withVisitDay, kintsugiVeins, kintsugiLine, roadProgress, buildDovePayload,
-  flipDirection
+  doveAudiobookTarget, flipDirection
 } = coreSandbox.module.exports;
 
 class FakeAudio {
@@ -591,6 +591,41 @@ test('dove payload carries the chosen line and the item deep link', () => {
   const plain = buildDovePayload(DATA, { base });
   assert.equal(plain.url, base + '/');
   assert.equal(plain.itemName, '');
+});
+
+test('a dove carrying the audiobook links to the share page, so the share shows the cover card', () => {
+  /* The app shell has no card meta, so a dove that linked into the app
+   * arrived as bare text. A dove carrying the Dear Me audiobook — its
+   * book page dove, or any of its chapters playing, including the free
+   * Introduction — links to the dedicated share page instead, whose
+   * meta tags carry the 3-D cover card. */
+  const base = 'https://carine-sanadina.vercel.app';
+  const shareUrl = DATA.audiobook.shareUrl;
+  assert.ok(shareUrl.endsWith('/dear-me-audiobook.html'), 'the share page is the card URL');
+
+  const bookDove = buildDovePayload(DATA, { kind: 'book', id: 'dear-me', base });
+  assert.equal(bookDove.url, shareUrl, 'the Dear Me book dove links to the share page');
+  assert.equal(bookDove.itemName, 'Dear Me');
+  assert.ok(!bookDove.text.includes('http'), 'the dove text stays words only, no link inside it');
+
+  const intro = buildDovePayload(DATA, { kind: 'track', id: 'dear-me-introduction', base });
+  assert.equal(intro.url, shareUrl, 'a dove sent while the free Introduction plays links to the share page');
+  assert.equal(intro.itemName, 'Introduction of Dear Me');
+  assert.ok(intro.text.includes('Introduction of Dear Me'), 'the dove names what it carries');
+  assert.ok(!intro.text.includes('http'), 'the dove text stays words only');
+
+  const ch3 = buildDovePayload(DATA, { kind: 'track', id: 'dear-me-chapter-three', base });
+  assert.equal(ch3.url, shareUrl, 'any audiobook chapter dove links to the share page');
+  assert.equal(ch3.itemName, 'Chapter Three of Dear Me');
+
+  const song = buildDovePayload(DATA, { kind: 'track', id: 'consolation', base });
+  assert.equal(song.url, base + '/#/song/consolation', 'a music dove still deep-links into the app');
+
+  const target = doveAudiobookTarget(DATA, { kind: 'track', id: 'dear-me-introduction' });
+  assert.equal(target.book.id, 'dear-me');
+  assert.equal(target.chapter.id, 'introduction');
+  assert.equal(doveAudiobookTarget(DATA, { kind: 'track', id: 'consolation' }), null, 'a song is not an audiobook target');
+  assert.equal(doveAudiobookTarget(DATA, { kind: 'book', id: 'if-its-red-toxic' }), null, 'another book is not an audiobook target');
 });
 
 /* ---------------- Book Flip (detail screens only) ---------------- */
