@@ -89,7 +89,7 @@ test('developer presence remains visible, secondary, and localized in every supp
   assert.match(indexHtml, /https:\/\/etl-gis-consulting-llc\.vercel\.app/);
   assert.match(indexHtml, /class="developer-inquiry"/);
   assert.match(indexHtml, /mailto:etlgisconsulting@outlook\.com/);
-  assert.match(indexHtml, /tel:\+17726773590/);
+  assert.match(indexHtml, /tel:\+18633992856/);
   assert.match(legalHtml, /data-i18n="legal\.developer\.body"/);
   assert.doesNotMatch(indexHtml.match(/<section[^>]+id="hero"[\s\S]*?<\/section>/)?.[0] || '', /ETL GIS Consulting LLC/);
 
